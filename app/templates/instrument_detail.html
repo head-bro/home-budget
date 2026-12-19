@@ -1,0 +1,221 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf, signed, info, gold_mass_fields %}
+{% block title %}{{ inst.name }}{% endblock %}
+{% block content %}
+{% set k = inst.kind_info %}
+{% set unit = 'g' if inst.is_metal else inst.currency %}
+<div class="page-head">
+  <div>
+    <p class="muted small" style="margin:0"><a href="/instrumenty">Instrumenty</a> / {{ k.group }}</p>
+    <h1>{{ inst.name }} {% if inst.is_archived %}<span class="badge">archiwum</span>{% endif %}</h1>
+    <p class="muted">{{ k.label }}{% if inst.institution %} · {{ inst.institution }}{% endif %} · {{ owner_label(inst) }}{% if not inst.is_metal and inst.currency != 'PLN' %} · waluta {{ inst.currency }}{% endif %}</p>
+  </div>
+  <div class="form-actions">
+    <a class="btn" href="#nowy-wpis">+ Nowa operacja</a>
+    <a class="btn secondary" href="/instrumenty/{{ inst.id }}/edytuj">Edytuj</a>
+    <form method="post" action="/instrumenty/{{ inst.id }}/archiwizuj" style="margin:0">
+      {{ csrf() }}<button class="btn secondary" type="submit">{{ 'Przywróć' if inst.is_archived else 'Archiwizuj' }}</button>
+    </form>
+  </div>
+</div>
+
+<div class="grid kpis">
+  <div class="card kpi primary">
+    <div class="label">{{ 'Saldo zadłużenia' if inst.is_liability else ('Wartość rynkowa' if inst.is_metal or inst.kind == 'real_estate' else 'Saldo') }}</div>
+    <div class="value">
+      {% if inst.is_metal %}{{ snap.value_pln|money }}{% else %}{{ snap.balance|money(inst.currency) }}{% endif %}
+    </div>
+    {% if inst.is_metal %}
+      <div class="sub">{{ snap.balance|num(3) }} g czystego złota ≈ {{ (snap.balance / domain.TROY_OUNCE_G)|num(3) }} oz t</div>
+    {% elif inst.currency != 'PLN' %}
+      <div class="sub">≈ {{ snap.value_pln|money }} po kursie NBP</div>
+    {% endif %}
+  </div>
+  {% if not inst.is_liability %}
+  <div class="card kpi">
+    <div class="label">Wpłaty netto {{ info("Kapitał włożony: suma wpłat minus wypłat (pierwsze saldo liczone jako kapitał początkowy). Dla złota – suma cen zakupu.") }}</div>
+    <div class="value">{{ snap.contributions|money('PLN' if inst.is_metal else inst.currency) }}</div>
+  </div>
+  <div class="card kpi">
+    <div class="label">Wynik {{ info("Zysk/strata = obecna wartość − wpłaty netto. Obejmuje odsetki, zmiany kursu i wyceny.") }}</div>
+    <div class="value">{{ signed(snap.result, 'PLN' if inst.is_metal else inst.currency) }}</div>
+    {% if snap.result_pct is not none %}<div class="sub">prosta stopa zwrotu: {{ snap.result_pct|pct }}</div>{% endif %}
+  </div>
+  {% endif %}
+  {% if inst.interest_rate is not none %}
+  <div class="card kpi">
+    <div class="label">Oprocentowanie</div>
+    <div class="value">{{ inst.interest_rate|num(2) }} %</div>
+    {% if inst.monthly_payment %}<div class="sub">rata: {{ inst.monthly_payment|money(inst.currency) }}</div>{% endif %}
+  </div>
+  {% endif %}
+  {% if inst.is_metal and rate %}
+  <div class="card kpi">
+    <div class="label">Cena złota NBP</div>
+    <div class="value">{{ rate[1]|money }} / g</div>
+    <div class="sub">{{ (rate[1] * domain.TROY_OUNCE_G)|money }} / oz t · {{ rate[0]|date }}</div>
+  </div>
+  {% endif %}
+  <div class="card kpi">
+    <div class="label">Ostatnia aktualizacja</div>
+    <div class="value" style="font-size:1.15rem">{{ snap.last_update|date }}</div>
+    {% if snap.stale %}<div class="sub"><span class="badge warn">nieaktualne – dodaj wycenę</span></div>{% endif %}
+  </div>
+</div>
+
+{% if link %}
+<div class="card" style="margin-top:1rem">
+  <h2>Kapitał własny w nieruchomości {{ info("Equity: wartość nieruchomości minus zadłużenie zabezpieczone na niej") }}</h2>
+  <dl class="kv">
+    <dt>Wartość zabezpieczenia</dt><dd><a href="/instrumenty/{{ link.collateral.id }}">{{ link.collateral.name }}</a>: {{ link.value|money }}</dd>
+    <dt>Zadłużenie</dt><dd>{% for l in link.loans %}<a href="/instrumenty/{{ l.id }}">{{ l.name }}</a>{{ ", " if not loop.last }}{% endfor %}: {{ link.debt|money }}</dd>
+    <dt>Kapitał własny</dt><dd><strong>{{ link.equity|money }}</strong></dd>
+    <dt>LTV {{ info("Loan to Value – stosunek kredytu do wartości nieruchomości. Banki zwykle wymagają poniżej 80–90%.") }}</dt><dd>{{ link.ltv|pct }}</dd>
+  </dl>
+</div>
+{% endif %}
+
+<div class="card" style="margin-top:1rem">
+  <div class="card-head">
+    <h2>Historia {{ 'zadłużenia' if inst.is_liability else 'wartości' }}{% if forecast or schedule %} i prognoza{% endif %}</h2>
+    {% if forecast %}
+      <span class="small muted">Trend: {{ signed(forecast.slope_month) }} / mies. · na podstawie {{ forecast.n }} punktów {{ info("Trend liniowy (metoda najmniejszych kwadratów) z historii wpisów, poprowadzony od ostatniej wartości. Pole wokół linii to orientacyjny 95% przedział.") }}</span>
+    {% endif %}
+  </div>
+  {% if series.dates %}
+    <div class="chart-box tall"><canvas id="inst-chart"></canvas></div>
+  {% else %}
+    <p class="muted">Brak wpisów – dodaj pierwszą operację poniżej.</p>
+  {% endif %}
+  {% if schedule %}
+    {% if schedule.error %}
+      <div class="flash warn" style="margin:1rem 0 0">{{ schedule.error }}</div>
+    {% else %}
+      <p class="small" style="margin:.75rem 0 0">
+        Harmonogram (raty równe, stałe oprocentowanie): spłata
+        <strong>{{ schedule.payoff_date|date if schedule.payoff_date else 'powyżej 50 lat' }}</strong>
+        ({{ schedule.months }} rat), łączne odsetki ≈ <strong>{{ schedule.interest_total|money(inst.currency) }}</strong>.
+        <span class="muted">Nadpłaty i zmiany stóp wpisuj jako operacje – prognoza przeliczy się sama.</span>
+      </p>
+    {% endif %}
+  {% elif forecast %}
+    <p class="small" style="margin:.75rem 0 0">
+      Przy obecnym tempie za {{ horizon }} mies.: <strong>{{ forecast.end_value|money }}</strong>
+      {% if forecast.end_lo is not none %}<span class="muted">(przedział {{ forecast.end_lo|money }} – {{ forecast.end_hi|money }})</span>{% endif %}
+    </p>
+  {% endif %}
+</div>
+
+<div class="grid cols-main" style="margin-top:1rem">
+  <div class="card flush">
+    <h2>Operacje</h2>
+    {% if entries %}
+    <div class="table-wrap">
+    <table>
+      <thead><tr><th>Data</th><th>Operacja</th><th class="num">{{ 'Masa / kwota' if inst.is_metal else 'Kwota' }}</th><th class="num hide-sm">Saldo po</th><th class="hide-sm">Notatka</th><th></th></tr></thead>
+      <tbody>
+      {% for e in entries %}
+        {% set after = snap.history.point_at(e.date) %}
+        <tr>
+          <td>{{ e.date|date }}</td>
+          <td>{{ labels[e.type] }}{% if e.created_by %}<div class="small muted">{{ e.created_by.display_name }}</div>{% endif %}</td>
+          <td class="num">
+            {% if inst.is_metal %}
+              {{ '+' if e.type == 'deposit' else ('−' if e.type == 'withdrawal' else '=') }}{{ e.quantity|num(3) }} g
+              {% if e.amount is not none %}<div class="small muted">{{ e.amount|money }}</div>{% endif %}
+            {% else %}
+              {% if e.type == 'valuation' %}= {{ e.amount|money(inst.currency) }}
+              {% else %}<span class="{{ 'pos' if (e.type == 'deposit') != inst.is_liability else 'neg' }}">{{ '+' if e.type == 'deposit' else '−' }}{{ e.amount|money(inst.currency) }}</span>{% endif %}
+            {% endif %}
+          </td>
+          <td class="num hide-sm">{{ after.balance|num(3) ~ ' g' if inst.is_metal else after.balance|money(inst.currency) }}</td>
+          <td class="hide-sm small">{{ e.note or '' }}</td>
+          <td class="actions">
+            <form method="post" action="/instrumenty/{{ inst.id }}/wpisy/{{ e.id }}/usun" data-confirm="Usunąć ten wpis?">
+              {{ csrf() }}<button class="btn link danger small" type="submit" title="Usuń wpis">✕</button>
+            </form>
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    </div>
+    {% else %}
+      <p class="muted" style="padding:0 1.2rem 1rem">Brak operacji.</p>
+    {% endif %}
+  </div>
+
+  <div class="card" id="nowy-wpis">
+    <h2>Nowa operacja</h2>
+    <form method="post" action="/instrumenty/{{ inst.id }}/wpisy" class="stack-form" data-entry-form>
+      {{ csrf() }}
+      <div>
+        <label for="type">Rodzaj operacji</label>
+        <select name="type" id="type">
+          {% for code, label in labels.items() %}<option value="{{ code }}">{{ label }}</option>{% endfor %}
+        </select>
+        <div class="hint" data-entry-hint></div>
+      </div>
+      <div>
+        <label for="date">Data</label>
+        <input type="date" name="date" id="date" value="{{ today().isoformat() }}" max="{{ today().isoformat() }}" required>
+      </div>
+      {% if inst.is_metal %}
+        {{ gold_mass_fields({}) }}
+        <div>
+          <label for="amount">Kwota transakcji (PLN) <span class="muted">(opcjonalnie)</span></label>
+          <input type="text" inputmode="decimal" name="amount" id="amount" placeholder="cena zakupu / sprzedaży łącznie">
+        </div>
+      {% else %}
+        <div>
+          <label for="amount">Kwota ({{ inst.currency }})</label>
+          <input type="text" inputmode="decimal" name="amount" id="amount" required placeholder="np. 1 500,00">
+        </div>
+      {% endif %}
+      <div>
+        <label for="note">Notatka <span class="muted">(opcjonalnie)</span></label>
+        <input type="text" name="note" id="note" maxlength="255">
+      </div>
+      <button class="btn" type="submit">Zapisz operację</button>
+    </form>
+  </div>
+</div>
+
+{% if inst.notes %}
+<div class="card" style="margin-top:1rem"><h3>Notatki</h3><p style="white-space:pre-line;margin:0">{{ inst.notes }}</p></div>
+{% endif %}
+
+{% if inst.is_liability %}
+  {% set hints = {"withdrawal": "Kwota, o którą zmniejszyło się zadłużenie (część kapitałowa raty lub nadpłata).", "deposit": "Kwota, o którą wzrosło zadłużenie (np. wypłata kolejnej transzy).", "valuation": "Wpisz aktualne saldo kapitału do spłaty z bankowości – najprostszy sposób na bieżące śledzenie kredytu."} %}
+{% elif inst.is_metal %}
+  {% set hints = {"deposit": "Kupione złoto – masa i opcjonalnie zapłacona kwota.", "withdrawal": "Sprzedane złoto – masa i opcjonalnie otrzymana kwota.", "valuation": "Ustawia łączny stan posiadania (np. po inwentaryzacji)."} %}
+{% else %}
+  {% set hints = {"deposit": "Przepływ: saldo wzrośnie o tę kwotę, a wpłaty netto (kapitał włożony) też.", "withdrawal": "Przepływ: saldo zmaleje o tę kwotę (wypłata, wydatek, przelew na inne konto).", "valuation": "Wpisz aktualne saldo z bankowości lub wycenę. Różnica względem poprzedniego stanu to wynik (odsetki, zmiana kursu, zmiana wartości)."} %}
+{% endif %}
+<script type="application/json" id="entry-hints">{{ hints|tojs|safe }}</script>
+{% endblock %}
+
+{% block scripts %}
+{% if series.dates %}
+<script type="application/json" id="inst-data">{{ {"series": series, "forecast": forecast, "schedule": schedule if schedule and not schedule.error else none, "rate": (rate[1]|float if rate else 1), "metal": inst.is_metal, "currency": inst.currency, "liability": inst.is_liability}|tojs|safe }}</script>
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  const d = HB.readJSON("inst-data");
+  const s = d.series;
+  const series = [{ label: d.liability ? "Zadłużenie (PLN)" : "Wartość (PLN)", points: s.dates.map((x, i) => ({ x, y: s.value[i] })), color: d.liability ? "--c3" : "--c1", area: true, width: 2.5 }];
+  if (!d.liability && (d.metal || d.currency === "PLN")) {
+    series.push({ label: "Wpłaty netto", points: s.dates.map((x, i) => ({ x, y: s.contributions[i] })), color: "--c7", stepped: true, dashed: true, pointRadius: 0 });
+  }
+  const last = { x: s.dates[s.dates.length - 1], y: s.value[s.value.length - 1] };
+  if (d.schedule) {
+    series.push({ label: "Harmonogram spłaty", points: [last, ...d.schedule.points.map((p) => ({ x: p.date, y: p.value * d.rate }))], color: "--c5", dashed: true, pointRadius: 0 });
+  } else if (d.forecast) {
+    const f = d.forecast.points;
+    const band = f[0].lo !== null ? [[last, ...f.map((p) => ({ x: p.date, y: p.lo }))], [last, ...f.map((p) => ({ x: p.date, y: p.hi }))]] : null;
+    series.push({ label: "Prognoza (trend)", points: [last, ...f.map((p) => ({ x: p.date, y: p.value }))], color: "--c5", dashed: true, pointRadius: 0, band });
+  }
+  HB.lineChart(document.getElementById("inst-chart"), { series });
+});
+</script>
+{% endif %}
+{% endblock %}

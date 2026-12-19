@@ -1,0 +1,55 @@
+{% macro csrf() %}<input type="hidden" name="csrf_token" value="{{ csrf_token }}">{% endmacro %}
+
+{% macro owner_tabs(owners, current, base, extra="") %}
+<div class="tabs">
+  {% for value, label in owners %}
+    <a href="{{ base }}?owner={{ value }}{{ extra }}" class="{{ 'active' if value == current }}">{{ label }}</a>
+  {% endfor %}
+</div>
+{% endmacro %}
+
+{% macro signed(value, currency="PLN") -%}
+  {%- if value is none -%}—{%- else -%}
+  <span class="{{ 'pos' if value > 0 else ('neg' if value < 0 else '') }}">{{ value|signed_money(currency) }}</span>
+  {%- endif -%}
+{%- endmacro %}
+
+{% macro info(text) -%}<span class="info" title="{{ text }}">ⓘ</span>{%- endmacro %}
+
+{% macro owner_select(users, selected, name="owner_id") %}
+<select name="{{ name }}" id="{{ name }}">
+  <option value="" {{ 'selected' if not selected }}>Wspólne (oboje)</option>
+  {% for u in users %}
+    <option value="{{ u.id }}" {{ 'selected' if selected|string == u.id|string }}>{{ u.display_name }}</option>
+  {% endfor %}
+</select>
+{% endmacro %}
+
+{% macro currency_select(selected, name="currency", disabled=false) %}
+<select name="{{ name }}" id="{{ name }}" {{ 'disabled' if disabled }}>
+  {% for c in domain.CURRENCIES %}
+    <option value="{{ c }}" {{ 'selected' if c == selected }}>{{ c }}</option>
+  {% endfor %}
+</select>
+{% endmacro %}
+
+{% macro gold_mass_fields(form, prefix="") %}
+<div class="form-grid">
+  <div>
+    <label for="{{ prefix }}mass">Masa</label>
+    <input type="text" inputmode="decimal" name="{{ prefix }}mass" id="{{ prefix }}mass" value="{{ form.get(prefix ~ 'mass', '') }}" placeholder="np. 1 albo 31,1">
+  </div>
+  <div>
+    <label for="{{ prefix }}mass_unit">Jednostka</label>
+    <select name="{{ prefix }}mass_unit" id="{{ prefix }}mass_unit">
+      <option value="oz" {{ 'selected' if form.get(prefix ~ 'mass_unit') == 'oz' }}>uncja trojańska (oz t = 31,1035 g)</option>
+      <option value="g" {{ 'selected' if form.get(prefix ~ 'mass_unit') == 'g' }}>gram (g)</option>
+    </select>
+  </div>
+  <div>
+    <label for="{{ prefix }}purity">Próba (‰)</label>
+    <input type="text" inputmode="decimal" name="{{ prefix }}purity" id="{{ prefix }}purity" value="{{ form.get(prefix ~ 'purity', '1000') }}">
+    <div class="hint">Wpisujesz zawartość czystego złota (np. moneta „1 oz”) – zostaw 1000. Wpisujesz masę całkowitą – podaj próbę, np. 999,9 / 916,7 / 585.</div>
+  </div>
+</div>
+{% endmacro %}

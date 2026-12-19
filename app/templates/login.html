@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf %}
+{% block title %}Logowanie{% endblock %}
+{% block content %}
+<div class="login-wrap">
+  <div class="card">
+    <h1>Home<span style="color:var(--accent)">Budget</span></h1>
+    <p class="muted">Budżet i majątek domowy</p>
+    <form method="post" action="/login" class="stack-form">
+      {{ csrf() }}
+      <div>
+        <label for="username">Login</label>
+        <input type="text" name="username" id="username" value="{{ username or '' }}" autocomplete="username" autocapitalize="none" required autofocus>
+      </div>
+      <div>
+        <label for="password">Hasło</label>
+        <input type="password" name="password" id="password" autocomplete="current-password" required>
+      </div>
+      <button class="btn" type="submit">Zaloguj</button>
+      <p class="hint">Nie pamiętasz hasła? Poproś administratora o reset.</p>
+    </form>
+  </div>
+</div>
+{% endblock %}

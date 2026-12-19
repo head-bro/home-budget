@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}Słowniczek{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Słowniczek pojęć</h1><p class="muted">Język finansów osobistych używany w aplikacji</p></div></div>
+<div class="grid cols-2">
+  <div class="card">
+    <h2>Majątek</h2>
+    <dl class="glossary">
+      <dt>Aktywa</dt><dd>Wszystko, co posiadacie i co ma wartość: środki na rachunkach, lokaty, inwestycje, konta emerytalne, nieruchomości, złoto.</dd>
+      <dt>Zobowiązania (pasywa)</dt><dd>Długi: kredyt hipoteczny, kredyt gotówkowy, zadłużenie karty kredytowej.</dd>
+      <dt>Majątek netto (net worth)</dt><dd>Aktywa minus zobowiązania. Najważniejszy pojedynczy wskaźnik kondycji finansowej gospodarstwa domowego.</dd>
+      <dt>Płynność, aktywa płynne</dt><dd>Jak szybko i bez straty da się zamienić aktywo na gotówkę. Rachunek czy konto oszczędnościowe są płynne; nieruchomość, IKE przed 60. rokiem życia czy złoto – niepłynne.</dd>
+      <dt>Alokacja aktywów</dt><dd>Podział majątku między klasy aktywów (gotówka, inwestycje, nieruchomości…). Decyduje o ryzyku i oczekiwanym zysku.</dd>
+      <dt>Kapitał własny w nieruchomości (equity)</dt><dd>Wartość nieruchomości minus kredyt zabezpieczony na niej – ta część nieruchomości, która „naprawdę” jest wasza.</dd>
+      <dt>LTV (Loan to Value)</dt><dd>Stosunek kwoty kredytu do wartości nieruchomości. Im niższy, tym bezpieczniej (i taniej przy refinansowaniu).</dd>
+    </dl>
+  </div>
+  <div class="card">
+    <h2>Operacje i wyniki</h2>
+    <dl class="glossary">
+      <dt>Przepływ (wpłata / wypłata)</dt><dd>Pieniądze, które faktycznie wpłynęły na instrument lub z niego wypłynęły. Zmieniają kapitał włożony.</dd>
+      <dt>Wycena (aktualizacja salda)</dt><dd>Wpisanie bieżącego stanu instrumentu. Różnica względem stanu wynikającego z przepływów to <em>wynik</em> – np. odsetki, zmiana kursu, wzrost wartości mieszkania.</dd>
+      <dt>Wpłaty netto (kapitał włożony)</dt><dd>Suma wpłat minus wypłat. Pierwsze wpisane saldo traktujemy jako kapitał początkowy.</dd>
+      <dt>Wynik, stopa zwrotu</dt><dd>Wynik = wartość − wpłaty netto. Prosta stopa zwrotu = wynik / wpłaty netto (bez uwzględnienia momentu wpłat).</dd>
+      <dt>Procent składany</dt><dd>Zarabianie odsetek od wcześniej zarobionych odsetek – podstawa długoterminowego oszczędzania.</dd>
+      <dt>Trend, R²</dt><dd>Prognoza to linia prosta dopasowana do historii (metoda najmniejszych kwadratów). R² mówi, jak dobrze ta linia opisuje przeszłość (1 = idealnie).</dd>
+    </dl>
+  </div>
+  <div class="card">
+    <h2>Budżet</h2>
+    <dl class="glossary">
+      <dt>Wydatki stałe / okresowe</dt><dd>Powtarzalne płatności: czynsz, media, ubezpieczenia, subskrypcje, raty, podatki.</dd>
+      <dt>Ekwiwalent miesięczny, rezerwa celowa</dt><dd>Płatność roczna lub kwartalna rozłożona na miesiące, np. OC 1 200 zł rocznie = 100 zł miesięcznie do odłożenia (sinking fund).</dd>
+      <dt>Nadwyżka budżetowa</dt><dd>Dochody minus stałe wydatki – pula na wydatki zmienne, oszczędzanie i inwestowanie.</dd>
+      <dt>Poduszka finansowa (fundusz awaryjny)</dt><dd>Aktywa płynne wystarczające na kilka miesięcy stałych wydatków bez dochodu. Zwykle zaleca się 3–6 miesięcy.</dd>
+    </dl>
+  </div>
+  <div class="card">
+    <h2>Instrumenty</h2>
+    <dl class="glossary">
+      <dt>IKE</dt><dd>Indywidualne Konto Emerytalne. Zysk zwolniony z podatku od zysków kapitałowych (tzw. podatku Belki) przy wypłacie po 60. roku życia. Obowiązuje roczny limit wpłat.</dd>
+      <dt>IKZE</dt><dd>Indywidualne Konto Zabezpieczenia Emerytalnego. Wpłaty odliczasz od dochodu w zeznaniu PIT; przy wypłacie po 65. roku życia zryczałtowany podatek 10%. Niższy limit wpłat niż IKE.</dd>
+      <dt>PPK</dt><dd>Pracownicze Plany Kapitałowe – oszczędzanie emerytalne z dopłatami pracodawcy i państwa.</dd>
+      <dt>Obligacje skarbowe</dt><dd>Obligacje detaliczne Skarbu Państwa, np. indeksowane inflacją. Wcześniejszy wykup wiąże się z opłatą.</dd>
+      <dt>Lokata terminowa</dt><dd>Depozyt na określony czas z ustalonym oprocentowaniem; zerwanie zwykle oznacza utratę odsetek.</dd>
+      <dt>Uncja trojańska (oz t)</dt><dd>Jednostka masy metali szlachetnych: 31,1035 g. Moneta „1 oz” zawiera 1 uncję czystego złota niezależnie od próby stopu.</dd>
+      <dt>Próba</dt><dd>Zawartość czystego kruszcu w promilach: 999,9 (sztabki, większość monet bulionowych), 916,7 (Krugerrand), 585 (biżuteria 14K).</dd>
+      <dt>Cena złota NBP</dt><dd>Cena 1 g złota próby 1000 publikowana przez NBP w dni robocze. To cena rynkowa (spot) – sprzedając monety u dilera, dostaniesz zwykle nieco mniej.</dd>
+      <dt>Oprocentowanie nominalne, rata równa</dt><dd>Roczna stopa procentowa kredytu; rata równa (annuitetowa) jest stała, a zmienia się w niej proporcja kapitału i odsetek.</dd>
+    </dl>
+  </div>
+</div>
+{% endblock %}

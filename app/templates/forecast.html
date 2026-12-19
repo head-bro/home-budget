@@ -1,0 +1,164 @@
+{% extends "base.html" %}
+{% from "_macros.html" import owner_tabs, signed, info %}
+{% block title %}Prognoza{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Prognoza majątku</h1>
+    <p class="muted">Ekstrapolacja trendu z dotychczasowych wpisów – orientacyjna, nie gwarantowana</p>
+  </div>
+  <div class="filters">{{ owner_tabs(owners, owner, "/prognoza", "&horyzont=" ~ horyzont ~ "&okno=" ~ okno) }}</div>
+</div>
+
+<form method="get" class="card filters" style="margin-bottom:1rem">
+  <input type="hidden" name="owner" value="{{ owner }}">
+  <div>
+    <label for="horyzont">Horyzont prognozy</label>
+    <select name="horyzont" id="horyzont" onchange="this.form.submit()">
+      {% for m, label in horizons.items() %}<option value="{{ m }}" {{ 'selected' if m == horyzont }}>{{ label }}</option>{% endfor %}
+    </select>
+  </div>
+  <div>
+    <label for="okno">Okres bazowy trendu {{ info("Z jakiego okresu historii liczymy tempo zmian. Krótszy – szybciej reaguje na zmiany, dłuższy – stabilniejszy.") }}</label>
+    <select name="okno" id="okno" onchange="this.form.submit()">
+      {% for m, label in windows.items() %}<option value="{{ m }}" {{ 'selected' if m == okno }}>{{ label }}</option>{% endfor %}
+    </select>
+  </div>
+  <noscript><button class="btn" type="submit">Przelicz</button></noscript>
+</form>
+
+{% if not history %}
+  <div class="card empty"><p>Brak danych – dodaj instrumenty i kilka wpisów z różnymi datami.</p></div>
+{% else %}
+<div class="grid kpis">
+  <div class="card kpi">
+    <div class="label">Majątek netto dziś</div>
+    <div class="value">{{ totals.net|money }}</div>
+  </div>
+  {% if trend %}
+  <div class="card kpi">
+    <div class="label">Średnie tempo zmian {{ info("Nachylenie trendu liniowego – o ile średnio rośnie (lub maleje) majątek netto") }}</div>
+    <div class="value">{{ signed(trend.slope_month) }}</div>
+    <div class="sub">miesięcznie · {{ trend.slope_year|signed_money }} rocznie</div>
+  </div>
+  <div class="card kpi primary">
+    <div class="label">Prognoza na {{ target|date }}</div>
+    <div class="value">{{ trend.end_value|money }}</div>
+    {% if trend.end_lo is not none %}<div class="sub">przedział: {{ trend.end_lo|money }} – {{ trend.end_hi|money }}</div>{% endif %}
+  </div>
+  <div class="card kpi">
+    <div class="label">Dopasowanie trendu (R²) {{ info("Jak dobrze linia prosta opisuje historię: 1 = idealnie, bliżej 0 = duże wahania, prognoza mniej wiarygodna") }}</div>
+    <div class="value">{{ trend.r2|num(2) if trend.r2 is not none else '—' }}</div>
+    <div class="sub">{{ trend.n }} punktów miesięcznych</div>
+  </div>
+  {% else %}
+  <div class="card kpi"><div class="label">Trend</div><div class="value" style="font-size:1rem">Za mało historii – potrzebne są wpisy z co najmniej dwóch różnych miesięcy.</div></div>
+  {% endif %}
+</div>
+
+<div class="card" style="margin-top:1rem">
+  <h2>Majątek netto – historia i prognoza</h2>
+  <div class="chart-box tall"><canvas id="fc-chart"></canvas></div>
+</div>
+
+<div class="card" style="margin-top:1rem">
+  <h2>Scenariusz oszczędzania {{ info("Symulacja procentu składanego: comiesięczna wpłata i średnia roczna stopa zwrotu z majątku") }}</h2>
+  <div class="form-grid">
+    <div>
+      <label for="sc-start">Kapitał początkowy (PLN)</label>
+      <input type="number" id="sc-start" step="100" value="{{ totals.net|round|int }}">
+    </div>
+    <div>
+      <label for="sc-monthly">Miesięczna nadwyżka do zainwestowania (PLN)</label>
+      <input type="number" id="sc-monthly" step="100" value="{{ ([trend.slope_month, 0]|max)|round(-2)|int if trend else 1000 }}">
+    </div>
+    <div>
+      <label for="sc-rate">Średnia stopa zwrotu (% rocznie)</label>
+      <input type="number" id="sc-rate" step="0.5" value="4">
+      <div class="hint">Dla porównania: inflacja w długim terminie ok. 2,5–3,5%.</div>
+    </div>
+    <div>
+      <label for="sc-years">Okres (lata)</label>
+      <input type="number" id="sc-years" min="1" max="50" value="{{ (horyzont / 12)|int }}">
+    </div>
+  </div>
+  <p style="margin:.9rem 0 0">Wartość na koniec okresu: <strong id="sc-result">—</strong> · w tym wpłaty: <span id="sc-paid">—</span> · zysk z procentu składanego: <span id="sc-gain">—</span></p>
+  <div class="chart-box short" style="margin-top:.75rem"><canvas id="sc-chart"></canvas></div>
+</div>
+
+<div class="card flush" style="margin-top:1rem">
+  <h2>Prognoza dla instrumentów (na {{ target|date }})</h2>
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>Instrument</th><th class="num">Dziś (PLN)</th><th class="num">Tempo / mies.</th><th class="num">Prognoza</th><th class="hide-sm">Podstawa</th></tr></thead>
+    <tbody>
+    {% for r in rows %}
+      {% set s = r.snap %}
+      <tr>
+        <td><a href="/instrumenty/{{ s.inst.id }}">{{ s.inst.name }}</a><div class="small muted">{{ s.inst.kind_info.label }} · {{ owner_label(s.inst) }}</div></td>
+        <td class="num">{% if s.inst.is_liability and s.value_pln %}−{% endif %}{{ s.value_pln|money }}</td>
+        <td class="num">{% if r.trend %}{{ signed(-r.trend.slope_month if s.inst.is_liability else r.trend.slope_month) }}{% elif r.schedule and r.schedule.points %}spłata {{ s.inst.monthly_payment|money(s.inst.currency) }}{% else %}—{% endif %}</td>
+        <td class="num">{% if r.projected is not none %}{% if s.inst.is_liability and r.projected %}−{% endif %}{{ r.projected|money }}{% else %}—{% endif %}</td>
+        <td class="hide-sm small">
+          {% if r.schedule and r.schedule.points %}harmonogram rat, spłata {{ r.schedule.payoff_date|date if r.schedule.payoff_date else '> 50 lat' }}
+          {% elif r.schedule and r.schedule.error %}<span class="neg">{{ r.schedule.error }}</span>
+          {% elif r.trend %}trend z {{ r.trend.n }} wpisów{% if r.trend.r2 is not none %}, R² {{ r.trend.r2|num(2) }}{% endif %}
+          {% else %}<span class="muted">za mało wpisów</span>{% endif %}
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</div>
+<p class="small muted" style="margin-top:.75rem">Uwaga: prognoza to ekstrapolacja przeszłości. Nie uwzględnia przyszłych zmian kursów, stóp procentowych ani dużych wydatków. Złoto i waluty – im krótsza historia, tym większa niepewność.</p>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+{% if history %}
+<script type="application/json" id="fc-data">{{ {"history": history, "trend": trend}|tojs|safe }}</script>
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  const d = HB.readJSON("fc-data");
+  const h = d.history;
+  const series = [{ label: "Majątek netto", points: h.dates.map((x, i) => ({ x, y: h.net[i] })), color: "--c1", area: true, width: 2.5 }];
+  if (d.trend) {
+    const last = { x: h.dates[h.dates.length - 1], y: h.net[h.net.length - 1] };
+    const f = d.trend.points;
+    const band = f[0].lo !== null ? [[last, ...f.map((p) => ({ x: p.date, y: p.lo }))], [last, ...f.map((p) => ({ x: p.date, y: p.hi }))]] : null;
+    series.push({ label: "Prognoza (trend)", points: [last, ...f.map((p) => ({ x: p.date, y: p.value }))], color: "--c5", dashed: true, pointRadius: 0, band });
+  }
+  HB.lineChart(document.getElementById("fc-chart"), { series });
+
+  // scenariusz: procent składany z miesięczną kapitalizacją
+  let chart;
+  const $ = (id) => document.getElementById(id);
+  const run = () => {
+    const start = +$("sc-start").value || 0, monthly = +$("sc-monthly").value || 0;
+    const r = (+$("sc-rate").value || 0) / 100 / 12, years = Math.min(Math.max(+$("sc-years").value || 1, 1), 50);
+    const today = new Date();
+    let v = start, paid = start;
+    const pts = [{ x: today.toISOString().slice(0, 10), y: v }], paidPts = [{ x: pts[0].x, y: paid }];
+    for (let m = 1; m <= years * 12; m++) {
+      v = v * (1 + r) + monthly; paid += monthly;
+      if (m % 3 === 0 || m === years * 12) {
+        const dt = new Date(today.getFullYear(), today.getMonth() + m, 1).toISOString().slice(0, 10);
+        pts.push({ x: dt, y: v }); paidPts.push({ x: dt, y: paid });
+      }
+    }
+    $("sc-result").textContent = HB.money.format(v);
+    $("sc-paid").textContent = HB.money.format(paid);
+    $("sc-gain").textContent = HB.money.format(v - paid);
+    if (chart) chart.destroy();
+    chart = HB.lineChart($("sc-chart"), { series: [
+      { label: "Wartość", points: pts, color: "--c2", area: true, pointRadius: 0 },
+      { label: "Suma wpłat", points: paidPts, color: "--c7", dashed: true, pointRadius: 0 },
+    ] });
+  };
+  ["sc-start", "sc-monthly", "sc-rate", "sc-years"].forEach((id) => $(id).addEventListener("input", run));
+  run();
+});
+</script>
+{% endif %}
+{% endblock %}

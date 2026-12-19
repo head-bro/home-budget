@@ -1,0 +1,145 @@
+{% extends "base.html" %}
+{% from "_macros.html" import owner_tabs, signed, info %}
+{% block title %}Podsumowanie{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Podsumowanie majątku</h1>
+    <p class="muted">Stan na {{ today()|date }}</p>
+  </div>
+  <div class="filters">{{ owner_tabs(owners, owner, "/", "&zakres=" ~ zakres) }}</div>
+</div>
+
+{% if not has_instruments %}
+  <div class="card empty">
+    <h2>Zacznij od dodania pierwszego instrumentu</h2>
+    <p>Rachunek, konto oszczędnościowe, IKE, nieruchomość, złoto albo kredyt – wpisz saldo, a historia i wykresy zbudują się same.</p>
+    <a class="btn" href="/instrumenty/nowy">+ Dodaj instrument</a>
+  </div>
+{% else %}
+
+{% if totals.incomplete %}
+  <div class="flash warn">Brak kursu NBP dla części instrumentów (brak połączenia z api.nbp.pl?) – sumy mogą być niepełne.</div>
+{% endif %}
+
+<div class="grid kpis">
+  <div class="card kpi primary">
+    <div class="label">Majątek netto {{ info("Wartość netto majątku (net worth) = aktywa − zobowiązania") }}</div>
+    <div class="value">{{ totals.net|money }}</div>
+    {% for c in changes %}
+      <div class="sub">{{ c.label }}: {{ signed(c.diff) }}{% if c.pct is not none %} ({{ c.pct|pct }}){% endif %}</div>
+    {% endfor %}
+  </div>
+  <div class="card kpi">
+    <div class="label">Aktywa {{ info("Wszystko, co posiadacie: środki, inwestycje, nieruchomości, kruszce") }}</div>
+    <div class="value">{{ totals.assets|money }}</div>
+  </div>
+  <div class="card kpi">
+    <div class="label">Zobowiązania {{ info("Pasywa: kredyty, pożyczki, zadłużenie kart") }}</div>
+    <div class="value {{ 'neg' if totals.liabilities > 0 }}">{{ totals.liabilities|money }}</div>
+  </div>
+  <div class="card kpi">
+    <div class="label">Aktywa płynne {{ info("Środki dostępne od ręki lub w kilka dni bez straty: rachunki, lokaty, konta oszczędnościowe, rachunki maklerskie") }}</div>
+    <div class="value">{{ totals.liquid|money }}</div>
+    {% if cushion is not none %}
+      <div class="sub">Poduszka finansowa: <strong>{{ cushion|num(1) }} mies.</strong> {{ info("Na ile miesięcy stałych wydatków wystarczą aktywa płynne. Zalecane minimum: 3–6 miesięcy.") }}</div>
+    {% elif not monthly %}
+      <div class="sub"><a href="/wydatki-okresowe">Dodaj wydatki okresowe</a>, by policzyć poduszkę finansową</div>
+    {% endif %}
+  </div>
+</div>
+
+<div class="grid cols-main" style="margin-top:1rem">
+  <div class="card">
+    <div class="card-head">
+      <h2>Majątek netto w czasie</h2>
+      <div class="tabs">
+        {% for key, (label, _m) in ranges.items() %}
+          <a href="/?owner={{ owner }}&zakres={{ key }}" class="{{ 'active' if key == zakres }}">{{ label }}</a>
+        {% endfor %}
+      </div>
+    </div>
+    <div class="chart-box tall"><canvas id="nw-chart"></canvas></div>
+  </div>
+  <div class="card">
+    <h2>Struktura aktywów {{ info("Alokacja – udział poszczególnych klas aktywów w majątku") }}</h2>
+    {% if allocation %}
+      <div class="chart-box tall"><canvas id="alloc-chart"></canvas></div>
+    {% else %}
+      <p class="muted">Brak aktywów do pokazania.</p>
+    {% endif %}
+  </div>
+</div>
+
+{% if stale %}
+  <div class="flash warn" style="margin-top:1rem">
+    <strong>Nieaktualne wyceny</strong> – brak aktualizacji od ponad 90 dni:
+    {% for s in stale %}<a href="/instrumenty/{{ s.inst.id }}">{{ s.inst.name }}</a> ({{ s.last_update|date }}){{ ", " if not loop.last }}{% endfor %}
+  </div>
+{% endif %}
+
+<div class="card flush" style="margin-top:1rem">
+  <div class="card-head"><h2>Instrumenty</h2><a class="btn small" href="/instrumenty/nowy">+ Dodaj instrument</a></div>
+  <div class="table-wrap">
+  <table>
+    <thead><tr>
+      <th>Instrument</th><th class="hide-sm">Właściciel</th><th class="num">Saldo</th><th class="num">Wartość (PLN)</th>
+      <th class="num hide-sm">Wynik {{ info("Zysk/strata = obecna wartość − wpłaty netto (kapitał włożony)") }}</th><th class="hide-sm">Aktualizacja</th>
+    </tr></thead>
+    <tbody>
+    {% for g in groups %}
+      <tr class="group-row"><td colspan="3">{{ g.name }}</td><td class="num">{% if g.liability and g.total %}−{% endif %}{{ g.total|money }}</td><td colspan="2" class="hide-sm"></td></tr>
+      {% for s in g.snapshots %}
+        <tr>
+          <td><a href="/instrumenty/{{ s.inst.id }}">{{ s.inst.name }}</a>
+            <div class="small muted">{{ s.inst.kind_info.label }}{% if s.inst.institution %} · {{ s.inst.institution }}{% endif %}{% if s.inst.is_archived %} · <span class="badge">archiwum</span>{% endif %}</div></td>
+          <td class="hide-sm">{{ owner_label(s.inst) }}</td>
+          <td class="num">
+            {% if s.inst.is_metal %}{{ s.balance|num(2) }} g{% else %}{{ s.balance|money(s.inst.currency) }}{% endif %}
+          </td>
+          <td class="num {{ 'neg' if s.inst.is_liability and s.value_pln }}">{% if s.inst.is_liability and s.value_pln %}−{% endif %}{{ s.value_pln|money }}</td>
+          <td class="num hide-sm">{% if s.result is not none %}{{ signed(s.result, 'PLN' if s.inst.is_metal else s.inst.currency) }}{% if s.result_pct is not none %} <span class="small muted">({{ s.result_pct|pct }})</span>{% endif %}{% else %}<span class="muted">—</span>{% endif %}</td>
+          <td class="hide-sm">{{ s.last_update|date }}{% if s.stale %} <span class="badge warn">nieaktualne</span>{% endif %}</td>
+        </tr>
+      {% endfor %}
+    {% endfor %}
+      <tr class="total-row"><td colspan="3">Majątek netto</td><td class="num">{{ totals.net|money }}</td><td colspan="2" class="hide-sm"></td></tr>
+    </tbody>
+  </table>
+  </div>
+</div>
+
+{% if rates %}
+  <p class="small muted" style="margin-top:.75rem">
+    Kursy NBP:
+    {% for code, r in rates %}
+      {% if r %}{% if code == 'XAU' %}złoto 1 g = {{ r[1]|money }} (1 oz ≈ {{ (r[1] * domain.TROY_OUNCE_G)|money }}){% else %}{{ code }} = {{ r[1]|num(4) }} zł{% endif %} z {{ r[0]|date }}{% else %}{{ code }}: brak danych{% endif %}{{ " · " if not loop.last }}
+    {% endfor %}
+  </p>
+{% endif %}
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+{% if series %}
+<script type="application/json" id="nw-data">{{ series|tojs|safe }}</script>
+<script type="application/json" id="alloc-data">{{ allocation|tojs|safe }}</script>
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  const s = HB.readJSON("nw-data");
+  const pts = (key) => s.dates.map((d, i) => ({ x: d, y: s[key][i] }));
+  const hasDebt = s.liabilities.some((v) => v > 0);
+  const series = [{ label: "Majątek netto", points: pts("net"), color: "--c1", area: true, width: 2.5 }];
+  if (hasDebt) {
+    series.push({ label: "Aktywa", points: pts("assets"), color: "--c2" });
+    series.push({ label: "Zobowiązania", points: pts("liabilities"), color: "--c3" });
+  }
+  series.push({ label: "Aktywa płynne", points: pts("liquid"), color: "--c6", dashed: true, hidden: hasDebt });
+  HB.lineChart(document.getElementById("nw-chart"), { series });
+  const a = HB.readJSON("alloc-data");
+  const el = document.getElementById("alloc-chart");
+  if (el && a.length) HB.doughnut(el, { labels: a.map((x) => x.name), values: a.map((x) => x.value) });
+});
+</script>
+{% endif %}
+{% endblock %}

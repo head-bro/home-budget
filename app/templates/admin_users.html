@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf %}
+{% block title %}Użytkownicy{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Użytkownicy</h1>
+    <p class="muted">Wszyscy użytkownicy widzą wspólne dane gospodarstwa domowego. Reset hasła wykonuje administrator.</p>
+  </div>
+</div>
+
+{% if new_password %}
+<div class="flash warn">
+  Hasło tymczasowe dla <strong>{{ new_password.username }}</strong>:
+  <span class="password-box">{{ new_password.password }}</span><br>
+  <span class="small">Przekaż je osobiście – jest pokazywane tylko raz. Przy pierwszym logowaniu trzeba będzie ustawić własne hasło.</span>
+</div>
+{% endif %}
+
+<div class="card flush">
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>Login</th><th>Nazwa wyświetlana</th><th>Admin</th><th>Aktywny</th><th class="hide-sm">Ostatnie logowanie</th><th></th></tr></thead>
+    <tbody>
+    {% for u in users %}
+      <tr>
+        <td><strong>{{ u.username }}</strong>{% if u.must_change_password %} <span class="badge warn">hasło tymczasowe</span>{% endif %}</td>
+        <td colspan="3">
+          <form method="post" action="/admin/uzytkownicy/{{ u.id }}/edytuj" class="filters">
+            {{ csrf() }}
+            <input type="text" name="display_name" value="{{ u.display_name }}" style="max-width:200px">
+            <label class="checkbox"><input type="checkbox" name="is_admin" {{ 'checked' if u.is_admin }}> admin</label>
+            <label class="checkbox"><input type="checkbox" name="is_active" {{ 'checked' if u.is_active }}> aktywny</label>
+            <button class="btn secondary small" type="submit">Zapisz</button>
+          </form>
+        </td>
+        <td class="hide-sm">{{ u.last_login_at|date }}</td>
+        <td class="actions">
+          <form method="post" action="/admin/uzytkownicy/{{ u.id }}/reset-hasla" data-confirm="Zresetować hasło użytkownika {{ u.username }}? Dotychczasowe hasło przestanie działać.">
+            {{ csrf() }}<button class="btn secondary small" type="submit">Resetuj hasło</button>
+          </form>
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</div>
+
+<div class="card" style="margin-top:1rem; max-width:640px">
+  <h2>Nowy użytkownik</h2>
+  <form method="post" action="/admin/uzytkownicy/nowy" class="stack-form">
+    {{ csrf() }}
+    <div class="form-grid">
+      <div><label for="username">Login</label><input type="text" name="username" id="username" required autocapitalize="none" pattern="[A-Za-z0-9._\-]+"></div>
+      <div><label for="display_name">Nazwa wyświetlana</label><input type="text" name="display_name" id="display_name" placeholder="np. Anna"></div>
+    </div>
+    <label class="checkbox"><input type="checkbox" name="is_admin"> Administrator (może zarządzać użytkownikami)</label>
+    <div><button class="btn" type="submit">Utwórz konto</button> <span class="hint">Hasło tymczasowe zostanie wygenerowane i pokazane jednorazowo.</span></div>
+  </form>
+</div>
+{% endblock %}

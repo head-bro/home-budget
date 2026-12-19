@@ -1,0 +1,16 @@
+# konfiguracja z sekretami
+.env
+# dane aplikacji (baza SQLite, klucz sesji)
+data/
+*.db
+*.db-wal
+*.db-shm
+
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+.idea/
+.vscode/

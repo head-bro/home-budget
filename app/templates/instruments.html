@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% from "_macros.html" import signed %}
+{% block title %}Instrumenty{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Instrumenty finansowe</h1>
+    <p class="muted">Rachunki, inwestycje, konta emerytalne, nieruchomości, kruszce i zobowiązania</p>
+  </div>
+  <div class="filters">
+    {% if has_archived %}
+      <a href="/instrumenty{{ '' if archiwalne else '?archiwalne=1' }}" class="btn secondary small">{{ 'Ukryj archiwalne' if archiwalne else 'Pokaż archiwalne' }}</a>
+    {% endif %}
+    <a class="btn" href="/instrumenty/nowy">+ Dodaj instrument</a>
+  </div>
+</div>
+
+{% if not groups %}
+  <div class="card empty">
+    <p>Nie masz jeszcze żadnych instrumentów.</p>
+    <a class="btn" href="/instrumenty/nowy">+ Dodaj pierwszy</a>
+  </div>
+{% else %}
+<div class="card flush">
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>Nazwa</th><th class="hide-sm">Rodzaj</th><th class="hide-sm">Właściciel</th><th class="num">Saldo</th><th class="num">Wartość (PLN)</th><th class="num hide-sm">Wynik</th><th class="hide-sm">Ostatni wpis</th></tr></thead>
+    <tbody>
+    {% for group, snaps in groups %}
+      <tr class="group-row"><td colspan="7">{{ group }}</td></tr>
+      {% for s in snaps %}
+      <tr>
+        <td><a href="/instrumenty/{{ s.inst.id }}">{{ s.inst.name }}</a>{% if s.inst.is_archived %} <span class="badge">archiwum</span>{% endif %}
+          {% if s.inst.institution %}<div class="small muted">{{ s.inst.institution }}</div>{% endif %}</td>
+        <td class="hide-sm small">{{ s.inst.kind_info.label }}</td>
+        <td class="hide-sm">{{ owner_label(s.inst) }}</td>
+        <td class="num">{% if s.inst.is_metal %}{{ s.balance|num(2) }} g{% else %}{{ s.balance|money(s.inst.currency) }}{% endif %}</td>
+        <td class="num">{% if s.inst.is_liability and s.value_pln %}−{% endif %}{{ s.value_pln|money }}</td>
+        <td class="num hide-sm">{% if s.result is not none %}{{ signed(s.result, 'PLN' if s.inst.is_metal else s.inst.currency) }}{% else %}<span class="muted">—</span>{% endif %}</td>
+        <td class="hide-sm">{{ s.last_update|date }}{% if s.stale %} <span class="badge warn">nieaktualne</span>{% endif %}</td>
+      </tr>
+      {% endfor %}
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,136 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf, owner_select, currency_select, gold_mass_fields %}
+{% block title %}{{ 'Nowy instrument' if creating else 'Edycja: ' ~ inst.name }}{% endblock %}
+{% block content %}
+{% set f = form if form else {} %}
+<div class="page-head">
+  <div>
+    <h1>{{ 'Nowy instrument' if creating else 'Edycja instrumentu' }}</h1>
+    {% if not creating %}<p class="muted"><a href="/instrumenty/{{ inst.id }}">← {{ inst.name }}</a></p>{% endif %}
+  </div>
+</div>
+
+<form method="post" action="{{ '/instrumenty/nowy' if creating else '/instrumenty/' ~ inst.id ~ '/edytuj' }}" class="stack-form card">
+  {{ csrf() }}
+  <div class="form-grid">
+    <div>
+      <label for="kind">Rodzaj instrumentu</label>
+      <select name="kind" id="kind" data-kind-select {{ 'disabled' if (not creating and inst.is_metal) }}>
+        {% for group, kinds in domain.kinds_by_group() %}
+          <optgroup label="{{ group }}">
+            {% for k in kinds %}
+              {% if creating or (k.metal == inst.is_metal) %}
+                <option value="{{ k.code }}" {{ 'selected' if k.code == f.get('kind', inst.kind) }}>{{ k.label }}</option>
+              {% endif %}
+            {% endfor %}
+          </optgroup>
+        {% endfor %}
+      </select>
+      {% if not creating and inst.is_metal %}<input type="hidden" name="kind" value="{{ inst.kind }}">{% endif %}
+      <div class="hint" data-kind-hint></div>
+    </div>
+    <div>
+      <label for="name">Nazwa</label>
+      <input type="text" name="name" id="name" required maxlength="120" value="{{ f.get('name', inst.name or '') }}" placeholder="np. Konto Oszczędnościowe mBank, IKE Michał, Mieszkanie Kraków">
+    </div>
+    <div>
+      <label for="institution">Instytucja <span class="muted">(opcjonalnie)</span></label>
+      <input type="text" name="institution" id="institution" maxlength="120" value="{{ f.get('institution', inst.institution or '') }}" placeholder="bank, dom maklerski, TFI, mennica">
+    </div>
+    <div>
+      <label for="owner_id">Właściciel</label>
+      {{ owner_select(users, f.get('owner_id', inst.owner_id or '')) }}
+      <div class="hint">IKE, IKZE i PPK są zawsze imienne – przypisz właściwą osobę.</div>
+    </div>
+    <div data-show-when="!metal">
+      <label for="currency">Waluta</label>
+      {% set locked = (not creating and inst.active_entries) %}
+      {{ currency_select(f.get('currency', inst.currency or 'PLN'), disabled=locked) }}
+      {% if locked %}<div class="hint">Waluty nie można zmienić, gdy instrument ma już wpisy.</div>
+      {% else %}<div class="hint">Saldo w walucie obcej przeliczamy na PLN po średnim kursie NBP.</div>{% endif %}
+    </div>
+  </div>
+
+  <fieldset data-show-when="has_rate">
+    <legend>Oprocentowanie i rata</legend>
+    <div class="form-grid">
+      <div>
+        <label for="interest_rate">Oprocentowanie nominalne (% w skali roku)</label>
+        <input type="text" inputmode="decimal" name="interest_rate" id="interest_rate" value="{{ f.get('interest_rate', inst.interest_rate|num(2) if inst.interest_rate is not none else '') }}" placeholder="np. 7,25">
+      </div>
+      <div data-show-when="liability">
+        <label for="monthly_payment">Rata miesięczna</label>
+        <input type="text" inputmode="decimal" name="monthly_payment" id="monthly_payment" value="{{ f.get('monthly_payment', inst.monthly_payment|num(2) if inst.monthly_payment is not none else '') }}" placeholder="np. 2 850,00">
+        <div class="hint">Z ratą i oprocentowaniem policzymy harmonogram spłaty i datę spłaty kredytu.</div>
+      </div>
+      <div data-show-when="liability">
+        <label for="linked_instrument_id">Zabezpieczenie (nieruchomość)</label>
+        <select name="linked_instrument_id" id="linked_instrument_id">
+          <option value="">— brak —</option>
+          {% for c in collaterals %}
+            <option value="{{ c.id }}" {{ 'selected' if f.get('linked_instrument_id', inst.linked_instrument_id or '')|string == c.id|string }}>{{ c.name }}</option>
+          {% endfor %}
+        </select>
+        <div class="hint">Pozwala policzyć kapitał własny w nieruchomości i wskaźnik LTV.</div>
+      </div>
+    </div>
+  </fieldset>
+
+  {% if creating %}
+  <fieldset data-show-when="!metal">
+    <legend>Saldo początkowe</legend>
+    <div class="form-grid">
+      <div>
+        <label for="initial_amount"><span data-show-when="!liability">Saldo / wartość</span><span data-show-when="liability">Saldo zadłużenia (kapitał do spłaty)</span></label>
+        <input type="text" inputmode="decimal" name="initial_amount" id="initial_amount" value="{{ f.get('initial_amount', '') }}" placeholder="np. 25 000">
+        <div class="hint">Możesz zostawić puste i dodać wpisy później – także z datami wstecz, aby odtworzyć historię.</div>
+      </div>
+      <div>
+        <label for="initial_date">Na dzień</label>
+        <input type="date" name="initial_date" id="initial_date" value="{{ f.get('initial_date', today().isoformat()) }}">
+      </div>
+    </div>
+  </fieldset>
+  <fieldset data-show-when="metal">
+    <legend>Stan początkowy (zakup)</legend>
+    {{ gold_mass_fields(f) }}
+    <div class="form-grid" style="margin-top:.9rem">
+      <div>
+        <label for="initial_cost">Cena zakupu łącznie (PLN) <span class="muted">(opcjonalnie)</span></label>
+        <input type="text" inputmode="decimal" name="initial_cost" id="initial_cost" value="{{ f.get('initial_cost', '') }}">
+        <div class="hint">Potrzebna, by policzyć zysk/stratę względem ceny zakupu.</div>
+      </div>
+      <div>
+        <label for="initial_date_m">Data zakupu</label>
+        <input type="date" name="initial_date" id="initial_date_m" value="{{ f.get('initial_date', today().isoformat()) }}">
+      </div>
+    </div>
+  </fieldset>
+  {% endif %}
+
+  <div>
+    <label for="notes">Notatki</label>
+    <textarea name="notes" id="notes" placeholder="np. numer rachunku (końcówka), warunki lokaty, data zapadalności">{{ f.get('notes', inst.notes or '') }}</textarea>
+  </div>
+  <div class="form-actions">
+    <button class="btn" type="submit">{{ 'Dodaj instrument' if creating else 'Zapisz zmiany' }}</button>
+    <a class="btn secondary" href="{{ '/instrumenty' if creating else '/instrumenty/' ~ inst.id }}">Anuluj</a>
+  </div>
+</form>
+
+{% if not creating %}
+<div class="card" style="margin-top:1rem">
+  <details class="danger-zone">
+    <summary>Usuń instrument</summary>
+    <p class="small">Usunięcie jest nieodwracalne i kasuje całą historię wpisów. Jeśli instrument został zamknięty (np. lokata się skończyła), lepiej go <strong>zarchiwizować</strong> – historia zostanie w wykresach majątku.</p>
+    <form method="post" action="/instrumenty/{{ inst.id }}/usun" class="form-actions" data-confirm="Na pewno usunąć instrument i całą jego historię?">
+      {{ csrf() }}
+      <input type="text" name="confirm_name" placeholder="Przepisz nazwę: {{ inst.name }}" style="max-width:340px" required>
+      <button class="btn danger" type="submit">Usuń na zawsze</button>
+    </form>
+  </details>
+</div>
+{% endif %}
+
+<script type="application/json" id="kind-meta">{{ domain.kinds_meta()|tojs|safe }}</script>
+{% endblock %}

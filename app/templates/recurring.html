@@ -1,0 +1,135 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf, owner_tabs, signed, info %}
+{% block title %}Wydatki okresowe{% endblock %}
+
+{% macro item_table(views, empty_text) %}
+  {% if views %}
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>Nazwa</th><th class="num">Kwota</th><th class="hide-sm">Częstotliwość</th><th>Najbliższy termin</th><th class="num">Miesięcznie {{ info("Ekwiwalent miesięczny – tyle trzeba odkładać co miesiąc (rezerwa celowa), by pokryć płatność kwartalną/roczną") }}</th><th class="hide-sm">Kto</th><th></th></tr></thead>
+    <tbody>
+    {% for v in views %}
+      <tr>
+        <td>{{ v.item.name }}{% if v.item.category %}<div class="small muted">{{ v.item.category }}</div>{% endif %}</td>
+        <td class="num">{{ v.item.amount|money(v.item.currency) }}</td>
+        <td class="hide-sm">{{ domain.FREQUENCIES[v.item.frequency][0] }}</td>
+        <td>{{ v.next_due|date }}</td>
+        <td class="num">{{ v.monthly_pln|money }}</td>
+        <td class="hide-sm">{{ owner_label(v.item) }}</td>
+        <td class="actions"><a class="btn link small" href="/wydatki-okresowe/{{ v.item.id }}/edytuj">Edytuj</a></td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% else %}
+    <p class="muted" style="padding:0 1.2rem 1rem">{{ empty_text }}</p>
+  {% endif %}
+{% endmacro %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Wydatki okresowe</h1>
+    <p class="muted">Stałe zobowiązania budżetowe i dochody – ile pieniędzy potrzeba z miesiąca na miesiąc</p>
+  </div>
+  <div class="filters">
+    {{ owner_tabs(owners, owner, "/wydatki-okresowe") }}
+    <a class="btn secondary" href="/wydatki-okresowe/nowy?kierunek=income">+ Dochód</a>
+    <a class="btn" href="/wydatki-okresowe/nowy">+ Wydatek</a>
+  </div>
+</div>
+
+<div class="grid kpis">
+  <div class="card kpi primary">
+    <div class="label">Stałe wydatki / mies. {{ info("Suma ekwiwalentów miesięcznych: opłaty roczne i kwartalne rozłożone na 12 / 3 miesiące") }}</div>
+    <div class="value">{{ expenses|money }}</div>
+    <div class="sub">rocznie: {{ annual_expenses|money }}</div>
+  </div>
+  <div class="card kpi">
+    <div class="label">Stałe dochody / mies.</div>
+    <div class="value">{{ income|money }}</div>
+  </div>
+  <div class="card kpi">
+    <div class="label">Nadwyżka budżetowa {{ info("Dochody − stałe wydatki: kwota, którą można przeznaczyć na oszczędności, inwestycje i wydatki bieżące") }}</div>
+    <div class="value">{{ signed(surplus) }}</div>
+    {% if income > 0 %}<div class="sub">stałe wydatki to {{ (expenses / income)|pct }} dochodów</div>{% endif %}
+  </div>
+  <div class="card kpi">
+    <div class="label">Poduszka finansowa {{ info("Aktywa płynne podzielone przez miesięczne stałe wydatki. Rekomendacja: 3–6 miesięcy.") }}</div>
+    <div class="value">{% if cushion is not none %}{{ cushion|num(1) }} mies.{% else %}—{% endif %}</div>
+    <div class="sub">aktywa płynne: {{ liquid|money }}</div>
+  </div>
+</div>
+
+<div class="grid cols-main" style="margin-top:1rem">
+  <div class="card">
+    <div class="card-head"><h2>Plan płatności – najbliższe 12 miesięcy</h2></div>
+    <div class="chart-box"><canvas id="plan-chart"></canvas></div>
+    <p class="small muted" style="margin:.5rem 0 0">Słupki: płatności faktycznie przypadające w danym miesiącu. Linia przerywana: średnia miesięczna rezerwa – miesiące powyżej linii finansujesz z odłożonej rezerwy.</p>
+  </div>
+  <div class="card">
+    <h2>Struktura stałych wydatków</h2>
+    {% if categories %}
+      <div class="chart-box"><canvas id="cat-chart"></canvas></div>
+    {% else %}<p class="muted">Brak wydatków.</p>{% endif %}
+  </div>
+</div>
+
+<div class="card flush" style="margin-top:1rem">
+  <h2>Wydatki</h2>
+  {{ item_table(expense_views, "Brak wydatków okresowych – dodaj czynsz, media, ubezpieczenia, subskrypcje…") }}
+</div>
+
+<div class="card flush" style="margin-top:1rem">
+  <h2>Dochody</h2>
+  {{ item_table(income_views, "Brak dochodów – dodaj wynagrodzenia, by zobaczyć nadwyżkę budżetową.") }}
+</div>
+
+<div class="card flush" style="margin-top:1rem">
+  <h2>Miesiąc po miesiącu</h2>
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>Miesiąc</th><th class="num">Płatności</th><th class="num">Dochody</th><th class="num">Saldo</th><th class="hide-sm">Płatności nieregularne</th></tr></thead>
+    <tbody>
+    {% for p in plan %}
+      <tr>
+        <td>{{ p.month|month }}</td>
+        <td class="num">{{ p.expenses|money }}</td>
+        <td class="num">{{ p.income|money }}</td>
+        <td class="num">{{ signed(p.balance) }}</td>
+        <td class="hide-sm small">{% for d, name, amount in p.irregular %}{{ d|date }} {{ name }} ({{ amount|money }}){{ ", " if not loop.last }}{% endfor %}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</div>
+
+{% if inactive %}
+<div class="card flush" style="margin-top:1rem">
+  <h2>Nieaktywne / zakończone</h2>
+  {{ item_table(inactive, "") }}
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script type="application/json" id="plan-data">{{ chart|tojs|safe }}</script>
+<script type="application/json" id="cat-data">{{ categories|map('list')|list|tojs|safe }}</script>
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  const c = HB.readJSON("plan-data");
+  const months = ["sty", "lut", "mar", "kwi", "maj", "cze", "lip", "sie", "wrz", "paź", "lis", "gru"];
+  const labels = c.labels.map((d) => { const [y, m] = d.split("-"); return `${months[+m - 1]} ${y.slice(2)}`; });
+  HB.barChart(document.getElementById("plan-chart"), {
+    labels,
+    bars: [{ label: "Płatności", data: c.expenses, color: "--c3" }, { label: "Dochody", data: c.income, color: "--c2" }],
+    lines: [{ label: "Średnia rezerwa", data: labels.map(() => c.reserve), color: "--c1" }],
+  });
+  const cats = HB.readJSON("cat-data");
+  const el = document.getElementById("cat-chart");
+  if (el && cats.length) HB.doughnut(el, { labels: cats.map((x) => x[0]), values: cats.map((x) => Number(x[1])) });
+});
+</script>
+{% endblock %}

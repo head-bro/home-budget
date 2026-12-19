@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf, owner_select, currency_select %}
+{% set income = (form.get('direction', item.direction) == 'income') %}
+{% block title %}{{ ('Nowy ' ~ ('dochód' if income else 'wydatek')) if creating else 'Edycja: ' ~ item.name }}{% endblock %}
+{% block content %}
+{% set f = form %}
+<div class="page-head">
+  <div>
+    <h1>{{ ('Nowy ' ~ ('dochód okresowy' if income else 'wydatek okresowy')) if creating else 'Edycja pozycji' }}</h1>
+    <p class="muted"><a href="/wydatki-okresowe">← Wydatki okresowe</a></p>
+  </div>
+</div>
+<form method="post" action="{{ '/wydatki-okresowe/nowy' if creating else '/wydatki-okresowe/' ~ item.id ~ '/edytuj' }}" class="stack-form card">
+  {{ csrf() }}
+  <div class="form-grid">
+    <div>
+      <label for="direction">Typ</label>
+      <select name="direction" id="direction">
+        <option value="expense" {{ 'selected' if not income }}>Wydatek</option>
+        <option value="income" {{ 'selected' if income }}>Dochód</option>
+      </select>
+    </div>
+    <div>
+      <label for="name">Nazwa</label>
+      <input type="text" name="name" id="name" required maxlength="120" value="{{ f.get('name', item.name or '') }}" placeholder="np. Czynsz, OC samochodu, Netflix, Wynagrodzenie">
+    </div>
+    <div>
+      <label for="category">Kategoria</label>
+      <input type="text" name="category" id="category" list="categories" value="{{ f.get('category', item.category or '') }}">
+      <datalist id="categories">{% for c in domain.RECURRING_CATEGORIES %}<option value="{{ c }}">{% endfor %}</datalist>
+    </div>
+    <div>
+      <label for="amount">Kwota jednej płatności</label>
+      <input type="text" inputmode="decimal" name="amount" id="amount" required value="{{ f.get('amount', item.amount|num(2) if item.amount is not none else '') }}" placeholder="np. 1 200,00">
+    </div>
+    <div>
+      <label for="currency">Waluta</label>
+      {{ currency_select(f.get('currency', item.currency or 'PLN')) }}
+    </div>
+    <div>
+      <label for="frequency">Częstotliwość</label>
+      <select name="frequency" id="frequency">
+        {% for code, (label, _m) in domain.FREQUENCIES.items() %}
+          <option value="{{ code }}" {{ 'selected' if code == f.get('frequency', item.frequency) }}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div>
+      <label for="start_date">Termin płatności (najbliższy lub pierwszy)</label>
+      <input type="date" name="start_date" id="start_date" required value="{{ f.get('start_date', item.start_date.isoformat() if item.start_date else '') }}">
+      <div class="hint">Kolejne terminy liczymy od tej daty, np. OC płatne 15.03 → co rok 15 marca.</div>
+    </div>
+    <div>
+      <label for="end_date">Data zakończenia <span class="muted">(opcjonalnie)</span></label>
+      <input type="date" name="end_date" id="end_date" value="{{ f.get('end_date', item.end_date.isoformat() if item.end_date else '') }}">
+      <div class="hint">np. ostatnia rata, koniec umowy.</div>
+    </div>
+    <div>
+      <label for="owner_id">Kogo dotyczy</label>
+      {{ owner_select(users, f.get('owner_id', item.owner_id or '')) }}
+    </div>
+  </div>
+  <div>
+    <label for="notes">Notatki</label>
+    <textarea name="notes" id="notes">{{ f.get('notes', item.notes or '') }}</textarea>
+  </div>
+  <label class="checkbox"><input type="checkbox" name="is_active" {{ 'checked' if (f.get('is_active') if f else item.is_active) }}> Aktywna pozycja</label>
+  <div class="form-actions">
+    <button class="btn" type="submit">{{ 'Dodaj' if creating else 'Zapisz zmiany' }}</button>
+    <a class="btn secondary" href="/wydatki-okresowe">Anuluj</a>
+  </div>
+</form>
+{% if not creating %}
+<form method="post" action="/wydatki-okresowe/{{ item.id }}/usun" data-confirm="Usunąć „{{ item.name }}”?" style="margin-top:1rem">
+  {{ csrf() }}<button class="btn link danger" type="submit">Usuń pozycję</button>
+</form>
+{% endif %}
+{% endblock %}

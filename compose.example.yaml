@@ -1,0 +1,14 @@
+# Przykładowa usługa do dołączenia w istniejącym docker compose.
+services:
+  home-budget:
+    container_name: home-budget
+    build: ./home-budget
+    image: home-budget:latest
+    restart: unless-stopped
+    user: "1000:1000"            # właściciel katalogu ./home-budget/data
+    env_file: ./home-budget/.env
+    ports:
+      - "8090:8000"
+    volumes:
+      - ./home-budget/data:/data
+      - /etc/localtime:/etc/localtime:ro
