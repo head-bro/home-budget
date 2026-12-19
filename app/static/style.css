@@ -60,6 +60,34 @@ h3 { font-size: 1rem; margin: 0 0 .5rem; }
 .nav a.active { background: var(--accent-soft); color: var(--accent); }
 .userbox { display: flex; align-items: center; gap: .6rem; font-size: .9rem; }
 .userbox form { margin: 0; }
+.menu { display: flex; align-items: center; gap: 1.25rem; flex: 1; }
+.nav-toggle { display: none; }
+
+/* menu wysuwane (hamburger) na wąskich ekranach */
+@media (max-width: 860px) {
+  .topbar .inner { flex-wrap: nowrap; justify-content: space-between; position: relative; }
+  .nav-toggle {
+    display: inline-flex; flex-direction: column; justify-content: center; gap: 5px;
+    width: 42px; height: 42px; padding: 0 10px; border: 1px solid var(--border);
+    border-radius: 8px; background: var(--surface); cursor: pointer;
+  }
+  .nav-toggle span { display: block; height: 2px; background: var(--text); border-radius: 2px; transition: transform .2s, opacity .2s; }
+  .nav-toggle[aria-expanded="true"] span:nth-child(1) { transform: translateY(7px) rotate(45deg); }
+  .nav-toggle[aria-expanded="true"] span:nth-child(2) { opacity: 0; }
+  .nav-toggle[aria-expanded="true"] span:nth-child(3) { transform: translateY(-7px) rotate(-45deg); }
+  .menu {
+    display: none; position: absolute; top: 100%; left: 0; right: 0;
+    flex-direction: column; align-items: stretch; gap: .75rem;
+    background: var(--surface); border-bottom: 1px solid var(--border);
+    box-shadow: 0 8px 20px rgba(0,0,0,.12); padding: .75rem 1rem 1rem;
+    max-height: calc(100vh - 56px); overflow-y: auto;
+  }
+  .menu.open { display: flex; }
+  .nav { flex-direction: column; gap: .15rem; }
+  .nav a { padding: .7rem .8rem; font-size: 1.05rem; }
+  .userbox { justify-content: space-between; border-top: 1px solid var(--border); padding-top: .75rem; }
+  .userbox .who { display: inline; }
+}
 main { max-width: 1200px; margin: 0 auto; padding: 1.5rem 1rem 4rem; }
 .page-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 1rem; margin-bottom: 1.25rem; flex-wrap: wrap; }
 .page-head p { margin: 0; }
@@ -174,5 +202,4 @@ details.danger-zone summary { cursor: pointer; color: var(--neg); font-weight: 5
   .card { padding: .9rem; }
   th, td { padding: .45rem .5rem; }
   .hide-sm { display: none; }
-  .userbox .who { display: none; }
 }

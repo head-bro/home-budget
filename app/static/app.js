@@ -188,3 +188,23 @@
     bindEntryForm();
   });
 })();
+
+// Menu wysuwane (hamburger) na telefonie
+(function () {
+  function init() {
+    const btn = document.querySelector('.nav-toggle');
+    const menu = document.getElementById('site-menu');
+    if (!btn || !menu) return;
+    const set = (open) => {
+      menu.classList.toggle('open', open);
+      btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    };
+    btn.addEventListener('click', (e) => { e.stopPropagation(); set(!menu.classList.contains('open')); });
+    document.addEventListener('click', (e) => {
+      if (menu.classList.contains('open') && !menu.contains(e.target)) set(false);
+    });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') set(false); });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
+})();

@@ -5,16 +5,20 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}Budżet domowy{% endblock %} · Home Budget</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>💰</text></svg>">
-  <link rel="stylesheet" href="/static/style.css?v=3">
+  <link rel="stylesheet" href="/static/style.css?v=4">
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-date-fns@3.0.0/dist/chartjs-adapter-date-fns.bundle.min.js" defer></script>
-  <script src="/static/app.js?v=2" defer></script>
+  <script src="/static/app.js?v=3" defer></script>
 </head>
 <body>
 {% if user %}
 <header class="topbar">
   <div class="inner">
     <a class="brand" href="/">Home<span>Budget</span></a>
+    <button class="nav-toggle" type="button" aria-label="Menu" aria-expanded="false" aria-controls="site-menu">
+      <span></span><span></span><span></span>
+    </button>
+    <div class="menu" id="site-menu">
     {% set nav = [("/", "Podsumowanie"), ("/instrumenty", "Instrumenty"), ("/wydatki-okresowe", "Wydatki okresowe"), ("/prognoza", "Prognoza"), ("/slowniczek", "Słowniczek")] %}
     <nav class="nav">
       {% for href, label in nav %}
@@ -28,6 +32,7 @@
         <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
         <button class="btn secondary small" type="submit">Wyloguj</button>
       </form>
+    </div>
     </div>
   </div>
 </header>
