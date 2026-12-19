@@ -5,8 +5,8 @@ from sqlalchemy.orm import DeclarativeBase, sessionmaker
 
 from . import config
 
-# SQLite przechowuje Numeric jako liczbę zmiennoprzecinkową; precyzja (15 cyfr) w zupełności
-# wystarcza dla budżetu domowego, a w Postgresie Numeric jest natywny.
+# SQLite stores Numeric as a floating-point number; its precision (15 digits) is more than
+# enough for a household budget, and Numeric is native in Postgres.
 warnings.filterwarnings("ignore", message=".*support Decimal objects natively.*")
 
 NAMING_CONVENTION = {

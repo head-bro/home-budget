@@ -1,4 +1,4 @@
-"""Słowniki dziedzinowe: rodzaje instrumentów, typy wpisów, częstotliwości, waluty."""
+"""Domain dictionaries: instrument kinds, entry types, frequencies, currencies."""
 
 from dataclasses import dataclass
 from decimal import Decimal
@@ -19,7 +19,7 @@ class Kind:
     liability: bool = False
     liquid: bool = True
     metal: bool = False
-    has_rate: bool = False  # czy ma sens oprocentowanie / rata
+    has_rate: bool = False  # whether an interest rate / installment makes sense
     hint: str = ""
 
 
@@ -66,7 +66,7 @@ ENTRY_TYPES = ("deposit", "withdrawal", "valuation")
 
 
 def entry_labels(kind: Kind) -> dict[str, str]:
-    """Etykiety typów wpisów zależne od rodzaju instrumentu (ta sama mechanika, inny język)."""
+    """Entry type labels that depend on the instrument kind (same mechanics, different wording)."""
     if kind.liability:
         return {
             "withdrawal": "Spłata (rata / nadpłata)",
@@ -125,7 +125,7 @@ def kinds_by_group() -> list[tuple[str, list[Kind]]]:
 
 
 def kinds_meta() -> dict[str, dict]:
-    """Cechy rodzajów dla JS formularza (pokazywanie/ukrywanie pól)."""
+    """Kind traits for the form JS (showing/hiding fields)."""
     return {
         k.code: {"liability": k.liability, "metal": k.metal, "has_rate": k.has_rate, "liquid": k.liquid, "hint": k.hint}
         for k in KINDS.values()

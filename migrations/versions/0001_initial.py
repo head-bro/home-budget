@@ -1,4 +1,4 @@
-"""Schemat początkowy
+"""Initial schema
 
 Revision ID: 0001
 Revises:

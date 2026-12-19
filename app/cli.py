@@ -1,4 +1,4 @@
-"""Narzędzia administracyjne uruchamiane w kontenerze, np.:
+"""Administrative tools run inside the container, e.g.:
 
     docker compose exec home-budget python -m app.cli create-admin jan
     docker compose exec home-budget python -m app.cli reset-password jan

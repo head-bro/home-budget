@@ -38,7 +38,7 @@ def _collateral_options(db, exclude_id: int | None = None):
 
 
 def _fine_grams(form, prefix: str = "") -> Decimal | None:
-    """Masa czystego złota w gramach z pól: masa, jednostka (g/oz), próba (‰)."""
+    """Fine gold weight in grams from the fields: weight, unit (g/oz), fineness (‰)."""
     mass = parse_decimal(form.get(f"{prefix}mass"), field="masa")
     if mass is None:
         return None
@@ -150,7 +150,7 @@ def detail(request: Request, inst_id: int, user: CurrentUser, db: DB):
             pts.append((d, snap.value_pln))
         forecast = linear_trend([(x, float(v)) for x, v in pts if v is not None], FORECAST_MONTHS)
 
-    # powiązanie kredyt ↔ zabezpieczenie (nieruchomość): kapitał własny i LTV
+    # loan ↔ collateral (property) link: equity and LTV
     link = None
     if inst.is_liability and inst.linked_instrument_id:
         coll = _get(db, inst.linked_instrument_id)

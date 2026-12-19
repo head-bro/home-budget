@@ -1,4 +1,4 @@
-"""Prosta prognoza: trend liniowy (metoda najmniejszych kwadratów) i harmonogram spłaty kredytu."""
+"""Simple forecast: linear trend (least squares) and loan repayment schedule."""
 
 from __future__ import annotations
 
@@ -12,10 +12,10 @@ Z95 = 1.96
 
 
 def linear_trend(points: list[tuple[dt.date, float]], horizon_months: int, window_months: int | None = None) -> dict | None:
-    """Trend z wpisów historycznych, zakotwiczony w ostatniej znanej wartości.
+    """Trend from historical entries, anchored at the last known value.
 
-    Zwraca średnie tempo zmian (miesięcznie/rocznie), R² oraz punkty prognozy z orientacyjnym
-    95% przedziałem predykcji (dostępnym od 3 punktów).
+    Returns the average rate of change (monthly/yearly), R² and forecast points with an
+    approximate 95% prediction interval (available from 3 points).
     """
     by_date: dict[dt.date, float] = {}
     for d, v in sorted(points):
@@ -31,7 +31,7 @@ def linear_trend(points: list[tuple[dt.date, float]], horizon_months: int, windo
     t0 = pts[0][0]
     xs = [(d - t0).days for d, _ in pts]
     ys = [v for _, v in pts]
-    if xs[-1] - xs[0] < 7:  # za krótki okres, żeby mówić o trendzie
+    if xs[-1] - xs[0] < 7:  # period too short to talk about a trend
         return None
     xm, ym = sum(xs) / n, sum(ys) / n
     sxx = sum((x - xm) ** 2 for x in xs)
@@ -70,7 +70,7 @@ def linear_trend(points: list[tuple[dt.date, float]], horizon_months: int, windo
 
 
 def amortization(balance: float, annual_rate_pct: float, payment: float, start: dt.date, max_months: int = 600) -> dict | None:
-    """Harmonogram rat równych: saldo zadłużenia miesiąc po miesiącu aż do spłaty."""
+    """Equal-installment schedule: outstanding balance month by month until payoff."""
     if balance <= 0 or payment <= 0:
         return None
     r = annual_rate_pct / 100 / 12

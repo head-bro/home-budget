@@ -12,7 +12,7 @@ router = APIRouter(prefix="/admin")
 
 def _users_page(request: Request, admin: User, db, new_password: dict | None = None):
     rows = db.scalars(select(User).order_by(User.username)).all()
-    # Hasło tymczasowe pokazujemy jednorazowo, wyłącznie w tej odpowiedzi (nie trafia do sesji).
+    # The temporary password is shown once, only in this response (it never goes into the session).
     return render(request, "admin_users.html", user=admin, users=rows, new_password=new_password)
 
 

@@ -28,7 +28,7 @@ def forecast_view(request: Request, user: CurrentUser, db: DB, owner: str = "all
 
     history = total_trend = None
     if pf.start:
-        # majątek netto próbkowany co miesiąc – każdy miesiąc ma tę samą wagę w trendzie
+        # net worth sampled monthly, so every month has the same weight in the trend
         dates = sorted(set(month_starts(pf.start, d)) | {pf.start, d})
         history = net_worth_series(pf.histories, dates)
         pts = list(zip(dates, history["net"]))

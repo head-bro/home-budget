@@ -1,4 +1,4 @@
-"""Szablony, komunikaty flash i pomocnicze odpowiedzi."""
+"""Templates, flash messages and response helpers."""
 
 from __future__ import annotations
 
@@ -15,7 +15,7 @@ from .security import csrf_token
 BASE_DIR = Path(__file__).resolve().parent
 
 def _safe_json(value) -> str:
-    """JSON do osadzenia w <script type="application/json"> – bez możliwości zamknięcia tagu."""
+    """JSON to embed in <script type="application/json">, unable to close the tag."""
     text = json.dumps(value, ensure_ascii=False, default=str)
     return text.replace("<", "\\u003c").replace(">", "\\u003e").replace("&", "\\u0026")
 
@@ -35,7 +35,7 @@ templates.env.globals.update(domain=domain, today=utils.today)
 
 def flash(request: Request, message: str, kind: str = "ok") -> None:
     request.session.setdefault("flash", []).append([kind, message])
-    # przypisanie, żeby SessionMiddleware na pewno zapisało zmianę
+    # reassign so that SessionMiddleware is sure to save the change
     request.session["flash"] = request.session["flash"]
 
 

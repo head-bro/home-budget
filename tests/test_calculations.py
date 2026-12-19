@@ -1,4 +1,4 @@
-"""Testy obliczeń (bez bazy i sieci). Uruchom: pytest"""
+"""Calculation tests (no database or network). Run: pytest"""
 import datetime as dt
 import os
 from decimal import Decimal as D
@@ -113,5 +113,5 @@ def test_calculations():
     assert len(plan) == 12 and plan[0]["month"] == dt.date(2026,12,1)
     mar = plan[3]
     assert mar["month"] == dt.date(2027,3,1) and mar["expenses"] == D("2000"), mar
-    assert plan[4]["income"] == 0  # pensja kończy się w marcu 2027
+    assert plan[4]["income"] == 0  # salary ends in March 2027
     print("plan", [(p["month"].isoformat(), str(p["expenses"]), str(p["income"])) for p in plan])

@@ -1,4 +1,4 @@
-/* Home Budget – wykresy (Chart.js) i drobne zachowania formularzy. */
+/* Home Budget: charts (Chart.js) and small form behaviors. */
 (function () {
   "use strict";
 
@@ -118,7 +118,7 @@
 
   window.HB = { lineChart, doughnut, barChart, readJSON, money, moneyFull };
 
-  /* Pola formularza zależne od rodzaju instrumentu: data-show-when="liability metal has_rate …" */
+  /* Form fields that depend on the instrument kind: data-show-when="liability metal has_rate …" */
   function bindKindFields() {
     const select = document.querySelector("[data-kind-select]");
     const meta = readJSON("kind-meta");
@@ -138,7 +138,7 @@
     update();
   }
 
-  /* Etykieta i podpowiedź pola kwoty zależna od typu operacji */
+  /* Amount field label and hint depend on the entry type */
   function bindEntryForm() {
     const form = document.querySelector("[data-entry-form]");
     if (!form) return;
@@ -155,7 +155,7 @@
     if (msg && !window.confirm(msg)) ev.preventDefault();
   });
 
-  /* Filtr instrumentów w podsumowaniu */
+  /* Instrument filter on the summary */
   function bindFilter() {
     const form = document.getElementById("filter-form");
     if (!form) return;
@@ -175,7 +175,7 @@
       t.closest("fieldset").querySelectorAll("input[name=i]").forEach((b) => (b.checked = t.checked));
     }));
     boxes().forEach((b) => b.addEventListener("change", sync));
-    // token CSRF wysyłamy tylko przy zapisie (POST), nie trafia do adresu URL przy zwykłym filtrowaniu
+    // send the CSRF token only when saving (POST), so it never ends up in the URL when just filtering
     const csrf = form.querySelector("[data-csrf]");
     form.querySelector("[data-save-default]").addEventListener("click", () => (csrf.disabled = false));
     form.addEventListener("submit", (ev) => { if (ev.submitter && !ev.submitter.hasAttribute("data-save-default")) csrf.disabled = true; });
@@ -189,7 +189,7 @@
   });
 })();
 
-// Menu wysuwane (hamburger) na telefonie
+// Slide-out (hamburger) menu on phones
 (function () {
   function init() {
     const btn = document.querySelector('.nav-toggle');

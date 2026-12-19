@@ -1,4 +1,4 @@
-"""Wycena instrumentów w czasie i agregacja majątku netto."""
+"""Instrument valuation over time and net worth aggregation."""
 
 from __future__ import annotations
 
@@ -17,12 +17,12 @@ ZERO = Decimal(0)
 @dataclass
 class Point:
     date: dt.date
-    balance: Decimal  # saldo w walucie instrumentu, dla kruszców: gramy czystego kruszcu
-    contributions: Decimal  # wpłaty netto (kapitał włożony); dla kruszców w PLN
+    balance: Decimal  # balance in the instrument's currency; for metals: grams of fine metal
+    contributions: Decimal  # net contributions (capital put in); in PLN for metals
 
 
 def balance_points(entries, metal: bool) -> list[Point]:
-    """Stan instrumentu po każdym dniu, w którym był wpis. `entries` posortowane (data, id)."""
+    """Instrument state after each day that has an entry. `entries` sorted by (date, id)."""
     bal, contrib = ZERO, ZERO
     points: list[Point] = []
     for e in entries:
@@ -45,7 +45,7 @@ def balance_points(entries, metal: bool) -> list[Point]:
                 bal, contrib = bal - amount, contrib - amount
             else:
                 bal = amount
-                if first:  # pierwsze saldo traktujemy jako kapitał początkowy, nie jako zysk
+                if first:  # the first balance counts as initial capital, not as a gain
                     contrib = amount
         point = Point(e.date, bal, contrib)
         if points and points[-1].date == e.date:
@@ -56,7 +56,7 @@ def balance_points(entries, metal: bool) -> list[Point]:
 
 
 class History:
-    """Historia jednego instrumentu z możliwością wyceny w PLN na dowolny dzień."""
+    """History of a single instrument, with a PLN valuation for any day."""
 
     def __init__(self, inst, book: RateBook):
         self.inst = inst
@@ -82,7 +82,7 @@ class History:
         return p.balance if p else ZERO
 
     def value_pln(self, d: dt.date) -> Decimal | None:
-        """Wartość w PLN (dla zobowiązań dodatnia – znak nadaje `signed_value_pln`)."""
+        """Value in PLN (positive for liabilities; `signed_value_pln` applies the sign)."""
         bal = self.balance_at(d)
         if bal == 0:
             return ZERO
@@ -103,7 +103,7 @@ class Snapshot:
     balance: Decimal
     value_pln: Decimal | None
     contributions: Decimal
-    result: Decimal | None  # wynik = wartość − wpłaty netto (w walucie instrumentu, kruszce w PLN)
+    result: Decimal | None  # gain/loss = value − net contributions (in the instrument's currency, PLN for metals)
     result_pct: Decimal | None
     last_update: dt.date | None
     stale: bool
@@ -137,7 +137,7 @@ class Totals:
     assets: Decimal = ZERO
     liabilities: Decimal = ZERO
     liquid: Decimal = ZERO
-    incomplete: bool = False  # brak kursu dla któregoś instrumentu
+    incomplete: bool = False  # a rate is missing for some instrument
 
     @property
     def net(self) -> Decimal:
@@ -167,7 +167,7 @@ def series_dates(histories: list[History], start: dt.date, end: dt.date, dense: 
     dates.update(month_starts(start, end))
     if dense is None:
         dense = any(h.inst.rate_code != "PLN" and h.points for h in histories)
-    if dense:  # kursy zmieniają się codziennie – próbkujemy co tydzień
+    if dense:  # rates change daily, so sample weekly
         d = start
         while d <= end:
             dates.add(d)
@@ -188,7 +188,7 @@ def net_worth_series(histories: list[History], dates: list[dt.date]) -> dict:
 
 
 def instrument_series(h: History, end: dt.date) -> dict:
-    """Dane do wykresu pojedynczego instrumentu: wartość PLN, saldo w walucie i wpłaty netto."""
+    """Chart data for a single instrument: PLN value, balance in its currency and net contributions."""
     if not h.points:
         return {"dates": [], "value": [], "balance": [], "contributions": []}
     dense = h.inst.rate_code != "PLN"
@@ -230,7 +230,7 @@ def build_portfolio(db, instruments, today: dt.date | None = None) -> Portfolio:
 
 
 def filter_by_owner(instruments, owner: str):
-    """owner: 'all' | 'shared' | id użytkownika (jako tekst)."""
+    """owner: 'all' | 'shared' | user id (as text)."""
     if owner in ("", "all", None):
         return list(instruments)
     if owner == "shared":

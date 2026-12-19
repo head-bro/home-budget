@@ -2,7 +2,7 @@ from logging.config import fileConfig
 
 from alembic import context
 
-from app import models  # noqa: F401  – rejestruje tabele w metadanych
+from app import models  # noqa: F401  – registers the tables in the metadata
 from app.db import IS_SQLITE, Base, engine
 
 config = context.config
@@ -21,7 +21,7 @@ def run_migrations_offline() -> None:
 
 def run_migrations_online() -> None:
     with engine.connect() as connection:
-        # render_as_batch: SQLite nie obsługuje większości ALTER TABLE – Alembic przebudowuje tabelę
+        # render_as_batch: SQLite does not support most ALTER TABLE statements, so Alembic rebuilds the table
         context.configure(connection=connection, target_metadata=target_metadata, render_as_batch=IS_SQLITE)
         with context.begin_transaction():
             context.run_migrations()

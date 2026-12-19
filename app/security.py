@@ -1,4 +1,4 @@
-"""Hasła (Argon2), sesja, CSRF, prosty limit nieudanych logowań."""
+"""Passwords (Argon2), session, CSRF, a simple failed-login limit."""
 
 from __future__ import annotations
 
@@ -38,7 +38,7 @@ def needs_rehash(password_hash: str) -> bool:
         return True
 
 
-# Proste słowa bez polskich znaków – hasło tymczasowe łatwo podyktować lub przepisać.
+# Simple Polish words without diacritics, so a temporary password is easy to dictate or type.
 _WORDS = (
     "agrest bajka balon bez bocian brzoza burza chmura cytryna dach deszcz domek droga dzwon ekran fala "
     "farba gitara gora grzyb herbata igla jablko jagoda jezioro kamien kawa klucz kolo koniec kot kotlet "
@@ -51,13 +51,13 @@ TEMP_PASSWORD_MIN = 8
 
 
 def generate_password() -> str:
-    """Fraza tymczasowa, np. 'rower-sowa-malina-47' (~29 bitów + wymuszona zmiana przy logowaniu)."""
+    """Temporary phrase, e.g. 'rower-sowa-malina-47' (~29 bits + a forced change on login)."""
     words = [secrets.choice(_WORDS) for _ in range(3)]
     return f"{'-'.join(words)}-{secrets.randbelow(90) + 10}"
 
 
 def temp_password_from_form(raw: str | None) -> str:
-    """Hasło tymczasowe wpisane przez admina albo wygenerowana fraza. ValueError gdy za krótkie."""
+    """Temporary password entered by the admin, or a generated phrase. ValueError if too short."""
     value = (raw or "").strip()
     if not value:
         return generate_password()
@@ -74,10 +74,10 @@ def validate_new_password(password: str, confirm: str) -> str | None:
     return None
 
 
-# --- sesja -----------------------------------------------------------------------------
+# --- session --------------------------------------------------------------------------
 
 def _password_version(user: User) -> str:
-    # Zmiana/reset hasła unieważnia wszystkie dotychczasowe sesje użytkownika.
+    # A password change/reset invalidates all of the user's existing sessions.
     return user.password_hash[-16:]
 
 
@@ -141,7 +141,7 @@ def csrf_protect(request: Request, csrf_token: Annotated[str, Form()] = "") -> N
         raise HTTPException(status_code=400, detail="Formularz wygasł – odśwież stronę i spróbuj ponownie.")
 
 
-# --- limit prób logowania ---------------------------------------------------------------
+# --- login attempt limit ---------------------------------------------------------------
 
 _FAIL_WINDOW = 15 * 60
 _FAIL_LIMIT = 10

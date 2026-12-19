@@ -1,4 +1,4 @@
-"""Domyślny filtr instrumentów w podsumowaniu
+"""Default instrument filter on the summary
 
 Revision ID: 0002
 Revises: 0001

@@ -40,12 +40,12 @@ class User(Base):
     must_change_password: Mapped[bool] = mapped_column(Boolean, default=False)
     created_at: Mapped[dt.datetime] = mapped_column(DateTime, default=utcnow)
     last_login_at: Mapped[dt.datetime | None] = mapped_column(DateTime, nullable=True)
-    # JSON z id instrumentów ukrytych domyślnie w podsumowaniu (nowe instrumenty są widoczne)
+    # JSON list of instrument ids hidden by default on the summary (new instruments are visible)
     dashboard_excluded: Mapped[str | None] = mapped_column(Text, nullable=True)
 
 
 class Instrument(Base):
-    """Instrument finansowy: rachunek, lokata, IKE, nieruchomość, kruszec, kredyt…"""
+    """Financial instrument: account, term deposit, IKE, real estate, precious metal, loan…"""
 
     __tablename__ = "instruments"
 
@@ -96,7 +96,7 @@ class Instrument(Base):
 
     @property
     def rate_code(self) -> str:
-        """Kod kursu NBP potrzebny do przeliczenia na PLN."""
+        """NBP rate code needed to convert to PLN."""
         if self.is_metal:
             return self.metal or domain.GOLD
         return self.currency
@@ -107,14 +107,14 @@ class Instrument(Base):
 
 
 class Entry(Base):
-    """Wpis w historii instrumentu.
+    """An entry in an instrument's history.
 
     type:
-      deposit    – przepływ zwiększający saldo (wpłata, zakup kruszcu, zwiększenie długu)
-      withdrawal – przepływ zmniejszający saldo (wypłata, sprzedaż, spłata kredytu)
-      valuation  – ustawienie salda na konkretną wartość (wycena / aktualizacja salda)
-    amount   – kwota w walucie instrumentu (dla kruszców: cena zakupu/sprzedaży w PLN, opcjonalna)
-    quantity – tylko kruszce: masa czystego kruszcu w gramach
+      deposit    – flow that increases the balance (deposit, metal purchase, more debt)
+      withdrawal – flow that decreases the balance (withdrawal, sale, loan repayment)
+      valuation  – sets the balance to a specific value (valuation / balance update)
+    amount   – amount in the instrument's currency (for metals: purchase/sale price in PLN, optional)
+    quantity – metals only: weight of fine metal in grams
     """
 
     __tablename__ = "entries"
@@ -138,7 +138,7 @@ class Entry(Base):
 
 
 class RecurringItem(Base):
-    """Wydatek lub dochód okresowy (stałe zobowiązanie budżetowe)."""
+    """Recurring expense or income (a fixed budget commitment)."""
 
     __tablename__ = "recurring_items"
 
@@ -162,7 +162,7 @@ class RecurringItem(Base):
 
 
 class Rate(Base):
-    """Kurs NBP: waluta (średni kurs, tabela A) albo cena 1 g złota (XAU) w PLN."""
+    """NBP rate: a currency (average rate, table A) or the price of 1 g of gold (XAU) in PLN."""
 
     __tablename__ = "rates"
     __table_args__ = (UniqueConstraint("code", "date", name="uq_rates_code_date"),)
@@ -174,7 +174,7 @@ class Rate(Base):
 
 
 class RateSync(Base):
-    """Zakres dat, dla którego kursy danego kodu zostały już pobrane z NBP."""
+    """Date range for which rates of a given code have already been fetched from NBP."""
 
     __tablename__ = "rate_sync"
 

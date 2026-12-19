@@ -1,4 +1,4 @@
-"""Daty, parsowanie i formatowanie liczb po polsku."""
+"""Dates, plus parsing and formatting numbers the Polish way."""
 
 import calendar
 import datetime as dt
@@ -33,7 +33,7 @@ def month_starts(start: dt.date, end: dt.date):
 
 
 def parse_decimal(raw: str | None, *, required: bool = False, field: str = "kwota") -> Decimal | None:
-    """Akceptuje '1 234,56', '1234.56', '1 234'."""
+    """Accepts '1 234,56', '1234.56', '1 234'."""
     text = (raw or "").strip().replace(NBSP, "").replace(" ", "").replace("zł", "")
     if not text:
         if required:

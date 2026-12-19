@@ -1,7 +1,7 @@
-"""Kursy walut i cena złota z publicznego API NBP (bez klucza), z lokalną pamięcią w bazie.
+"""Exchange rates and gold price from the public NBP API (no key), cached locally in the database.
 
-- waluty: średni kurs z tabeli A  (/exchangerates/rates/a/{kod}/{od}/{do}/)
-- złoto: cena 1 g złota próby 1000 w PLN (/cenyzlota/{od}/{do}/), dostępna od 2013-01-02
+- currencies: average rate from table A  (/exchangerates/rates/a/{code}/{from}/{to}/)
+- gold: price of 1 g of 1000 fineness gold in PLN (/cenyzlota/{from}/{to}/), available since 2013-01-02
 """
 
 from __future__ import annotations
@@ -24,13 +24,13 @@ log = logging.getLogger(__name__)
 
 EARLIEST = {GOLD: dt.date(2013, 1, 2)}
 DEFAULT_EARLIEST = dt.date(2002, 1, 2)
-CHUNK_DAYS = {GOLD: 360}  # NBP: maks. 367 dni dla złota, 93 dni dla walut
+CHUNK_DAYS = {GOLD: 360}  # NBP: max 367 days for gold, 93 days for currencies
 DEFAULT_CHUNK_DAYS = 90
 RETRY_AFTER = dt.timedelta(minutes=30)
 ONE_DAY = dt.timedelta(days=1)
 
 _lock = threading.Lock()
-_failed_at: dict[str, dt.datetime] = {}  # ostatnia nieudana próba (gdy NBP jest nieosiągalne)
+_failed_at: dict[str, dt.datetime] = {}  # last failed attempt (when NBP is unreachable)
 
 
 def _fetch(code: str, start: dt.date, end: dt.date) -> list[tuple[dt.date, Decimal]]:
@@ -39,7 +39,7 @@ def _fetch(code: str, start: dt.date, end: dt.date) -> list[tuple[dt.date, Decim
     else:
         url = f"{config.NBP_API_URL}/exchangerates/rates/a/{code.lower()}/{start}/{end}/"
     resp = httpx.get(url, params={"format": "json"}, headers={"Accept": "application/json"}, timeout=8)
-    if resp.status_code == 404:  # brak notowań w zakresie (np. sam weekend)
+    if resp.status_code == 404:  # no quotes in the range (e.g. a weekend only)
         return []
     resp.raise_for_status()
     data = resp.json()
@@ -60,7 +60,7 @@ def _fetch_range(code: str, start: dt.date, end: dt.date) -> list[tuple[dt.date,
 
 
 def ensure_rates(db: Session, code: str, start: dt.date, end: dt.date | None = None) -> None:
-    """Dociąga z NBP brakujące notowania dla [start, end]. Błędy sieci tylko logujemy."""
+    """Fetch missing NBP quotes for [start, end]. Network errors are only logged."""
     if code == BASE_CURRENCY:
         return
     today = dt.date.today()
@@ -110,7 +110,7 @@ def ensure_rates(db: Session, code: str, start: dt.date, end: dt.date | None = N
                     db.add(Rate(code=code, date=d, value=value))
                     existing.add(d)
 
-        # Dzisiejsze notowanie NBP publikuje w ciągu dnia – "dziś" zostawiamy do ponownego sprawdzenia.
+        # NBP publishes today's quote during the day, so "today" is left open to be checked again.
         covered_to = end if end < today else today - ONE_DAY
         if sync is None:
             db.add(RateSync(code=code, from_date=start, to_date=max(covered_to, start), last_attempt_at=now))
@@ -122,7 +122,7 @@ def ensure_rates(db: Session, code: str, start: dt.date, end: dt.date | None = N
 
 
 class RateBook:
-    """Kursy załadowane do pamięci; kurs na dzień = ostatnie notowanie nie późniejsze niż ten dzień."""
+    """Rates loaded into memory; the rate for a day = the last quote not later than that day."""
 
     def __init__(self, db: Session, codes, start: dt.date, end: dt.date | None = None, fetch: bool = True):
         self._data: dict[str, tuple[list[dt.date], list[Decimal]]] = {}
@@ -139,7 +139,7 @@ class RateBook:
         if not dates:
             return None
         i = bisect_right(dates, d)
-        # Przed pierwszym notowaniem używamy najwcześniejszego dostępnego.
+        # Before the first quote, use the earliest one available.
         return values[i - 1] if i else values[0]
 
     def latest(self, code: str) -> tuple[dt.date, Decimal] | None:

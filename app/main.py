@@ -19,7 +19,7 @@ log = logging.getLogger("home_budget")
 
 
 def bootstrap_admin() -> None:
-    """Przy pierwszym starcie (pusta tabela users) zakłada administratora z ADMIN_USERNAME/ADMIN_PASSWORD."""
+    """On the first start (empty users table) create the administrator from ADMIN_USERNAME/ADMIN_PASSWORD."""
     with SessionLocal() as db:
         if db.scalar(select(User.id).limit(1)) is not None:
             return

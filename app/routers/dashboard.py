@@ -37,8 +37,8 @@ def default_excluded(user) -> set[int]:
 
 
 def resolve_selection(available, user, f: int, i: list[int] | None, wszystkie: int) -> tuple[set[int], bool]:
-    """Wybrane instrumenty: jawny wybór z formularza (f=1), "wszystkie" albo domyślne ustawienie użytkownika.
-    Zwraca (id wybranych, czy wybór pochodzi z URL – trzeba go przenosić w linkach)."""
+    """Selected instruments: explicit choice from the form (f=1), "all", or the user's default.
+    Returns (selected ids, whether the selection comes from the URL and must be carried in links)."""
     ids = {x.id for x in available}
     if wszystkie:
         return ids, True
@@ -55,7 +55,7 @@ def dashboard(
     available = load_instruments(db, owner)
     selected, explicit = resolve_selection(available, user, f, i, wszystkie)
     instruments = [x for x in available if x.id in selected]
-    # parametry wyboru doklejane do linków (zakładki osób i zakresu), by filtr nie znikał
+    # selection parameters appended to links (person and range tabs) so the filter persists
     sel_qs = ""
     if explicit:
         sel_qs = "&wszystkie=1" if wszystkie else "&" + urlencode([("f", 1), *(("i", x) for x in sorted(selected))])
@@ -127,7 +127,7 @@ async def save_default(request: Request, user: CurrentUser, db: DB):
         return redirect(f"/?owner={owner}")
     shown = {x.id for x in load_instruments(db, owner)}
     chosen = {int(v) for v in form.getlist("i") if str(v).isdigit()}
-    # instrumenty spoza bieżącego widoku (inny właściciel) zachowują dotychczasowe ustawienie
+    # instruments outside the current view (another owner) keep their previous setting
     excluded = (default_excluded(user) - shown) | (shown - chosen)
     user.dashboard_excluded = json.dumps(sorted(excluded)) if excluded else None
     db.commit()

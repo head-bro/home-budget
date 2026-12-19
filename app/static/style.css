@@ -46,7 +46,7 @@ h3 { font-size: 1rem; margin: 0 0 .5rem; }
 .neg { color: var(--neg); }
 .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 
-/* --- układ --- */
+/* --- layout --- */
 .topbar {
   background: var(--surface); border-bottom: 1px solid var(--border);
   position: sticky; top: 0; z-index: 10;
@@ -63,7 +63,7 @@ h3 { font-size: 1rem; margin: 0 0 .5rem; }
 .menu { display: flex; align-items: center; gap: 1.25rem; flex: 1; }
 .nav-toggle { display: none; }
 
-/* menu wysuwane (hamburger) na wąskich ekranach */
+/* slide-out (hamburger) menu on narrow screens */
 @media (max-width: 860px) {
   .topbar .inner { flex-wrap: nowrap; justify-content: space-between; position: relative; }
   .nav-toggle {
@@ -114,7 +114,7 @@ main { max-width: 1200px; margin: 0 auto; padding: 1.5rem 1rem 4rem; }
 .chart-box.tall { height: 360px; }
 .chart-box.short { height: 240px; }
 
-/* --- tabele --- */
+/* --- tables --- */
 table { width: 100%; border-collapse: collapse; }
 th, td { padding: .55rem .75rem; border-bottom: 1px solid var(--border); text-align: left; vertical-align: middle; }
 th { font-size: .8rem; text-transform: uppercase; letter-spacing: .03em; color: var(--muted); font-weight: 600; background: var(--surface-2); }
@@ -127,7 +127,7 @@ tr.group-row:hover td { background: var(--surface-2); }
 td.actions { white-space: nowrap; text-align: right; }
 td.actions form { display: inline; margin: 0; }
 
-/* --- formularze --- */
+/* --- forms --- */
 form.stack-form { display: grid; gap: .9rem; }
 .form-grid { display: grid; gap: .9rem 1rem; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
 label { display: block; font-weight: 550; font-size: .9rem; margin-bottom: .25rem; }
@@ -157,7 +157,7 @@ legend { font-weight: 600; padding: 0 .35rem; }
 .btn.link.danger { color: var(--neg); }
 .btn.small { padding: .3rem .6rem; font-size: .85rem; }
 
-/* --- elementy --- */
+/* --- components --- */
 .flash { padding: .7rem 1rem; border-radius: 8px; margin-bottom: 1rem; border: 1px solid transparent; }
 .flash.ok { background: var(--ok-soft); border-color: color-mix(in srgb, var(--pos) 30%, transparent); }
 .flash.error { background: var(--err-soft); border-color: color-mix(in srgb, var(--neg) 30%, transparent); }

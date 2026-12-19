@@ -1,4 +1,4 @@
-"""Wydatki i dochody okresowe: terminy płatności, ekwiwalent miesięczny, plan na 12 miesięcy."""
+"""Recurring expenses and income: due dates, monthly equivalent, 12-month plan."""
 
 from __future__ import annotations
 
@@ -17,10 +17,10 @@ def period_months(item) -> int:
 
 
 def occurrences(item, start: dt.date, end: dt.date):
-    """Terminy płatności w [start, end]. Liczone od daty pierwszej płatności, bez dryfu dni."""
+    """Due dates in [start, end]. Counted from the first payment date, without day drift."""
     step = period_months(item)
     k = 0
-    # przeskok bliżej początku zakresu
+    # jump closer to the start of the range
     if item.start_date < start:
         months_between = (start.year - item.start_date.year) * 12 + start.month - item.start_date.month
         k = max(0, months_between // step - 1)
@@ -41,8 +41,8 @@ def next_due(item, today: dt.date) -> dt.date | None:
 @dataclass
 class ItemView:
     item: object
-    rate: Decimal | None  # kurs do PLN
-    monthly_pln: Decimal | None  # ekwiwalent miesięczny (rezerwa celowa)
+    rate: Decimal | None  # rate to PLN
+    monthly_pln: Decimal | None  # monthly equivalent (sinking fund)
     amount_pln: Decimal | None
     next_due: dt.date | None
 
@@ -62,7 +62,7 @@ def is_current(item, today: dt.date) -> bool:
 
 
 def monthly_plan(views: list[ItemView], today: dt.date, months: int = 12) -> list[dict]:
-    """Ile faktycznie trzeba zapłacić / ile wpłynie w kolejnych miesiącach kalendarzowych."""
+    """How much actually has to be paid / will come in during the following calendar months."""
     first = today.replace(day=1)
     plan = []
     for m in range(months):
