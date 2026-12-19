@@ -7,7 +7,7 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     DATA_DIR=/data \
     TZ=Europe/Warsaw
 
-# tzdata: poprawna data "dziś" w strefie Europe/Warsaw
+# tzdata: correct "today" in the Europe/Warsaw time zone
 RUN apt-get update \
  && apt-get install -y --no-install-recommends tzdata \
  && rm -rf /var/lib/apt/lists/*

@@ -1,74 +1,77 @@
 # Home Budget
 
-Self-hosted aplikacja do śledzenia majątku i budżetu domowego dla gospodarstwa domowego (kilku użytkowników, wspólne dane).
-Bez integracji z bankami: salda wpisujesz ręcznie, a aplikacja buduje z nich historię, wykresy i prognozę.
+A self-hosted net worth and household budget tracker for a household (several users, shared data).
+There is no bank integration: you enter balances by hand, and the app turns them into history, charts and a forecast.
 
-**Stos:** FastAPI · SQLAlchemy 2 + Alembic (SQLite, gotowe na Postgresa) · Jinja2 · Chart.js · kursy i cena złota z API NBP.
+The user interface is in Polish (terminology, number and date formats, PLN as the base currency, NBP exchange rates).
 
-## Funkcje
+**Stack:** FastAPI · SQLAlchemy 2 + Alembic (SQLite, ready for Postgres) · Jinja2 · Chart.js · exchange rates and gold price from the NBP API (National Bank of Poland).
 
-- **Konta użytkowników** z loginem i hasłem (Argon2). Hasło resetuje administrator, a po resecie wymagana jest zmiana hasła. Bez e-maili.
-- **Instrumenty finansowe:** rachunek bieżący, konto oszczędnościowe, lokata, gotówka, rachunek maklerski, fundusz, obligacje skarbowe, IKE, IKZE, PPK, nieruchomość, inne aktywa, kredyt hipoteczny, kredyt gotówkowy, karta kredytowa.
-- **Operacje z datą:** wpłata, wypłata (wydatek) i aktualizacja salda (wycena). Rozróżnienie przepływów od wyceny pozwala pokazać **wpłaty netto**, **wynik** i **prostą stopę zwrotu**.
-- **Złoto:** masa (g lub uncje trojańskie) i próba. Wartość liczona codziennie z ceny złota NBP.
-- **Waluty obce** (EUR, USD, CHF, GBP) przeliczane po średnim kursie NBP.
-- **Kredyty:** oprocentowanie i rata, harmonogram spłaty, data spłaty i suma odsetek. Kredyt można powiązać z nieruchomością, co daje **kapitał własny** i **LTV**.
-- **Podsumowanie:** majątek netto, aktywa, zobowiązania, aktywa płynne, poduszka finansowa, wykres majątku w czasie i struktura aktywów. Widok można filtrować po osobie albo pokazać tylko wspólne.
-- **Wydatki okresowe** (miesięczne, kwartalne, półroczne, roczne) i dochody: ekwiwalent miesięczny (rezerwa celowa), nadwyżka budżetowa i plan płatności na 12 miesięcy.
-- **Prognoza:** trend liniowy z historii z orientacyjnym przedziałem, prognoza dla każdego instrumentu oraz kalkulator procentu składanego.
-- **Słowniczek** pojęć finansowych wbudowany w aplikację.
+## Features
 
-## Uruchomienie (Docker Compose)
+- **User accounts** with username and password (Argon2). The administrator resets passwords and can set a custom temporary one, e.g. an easy-to-dictate phrase. A password change is required after a reset. No e-mail.
+- **Financial instruments:** current account, savings account, term deposit, cash, brokerage account, fund, treasury bonds, IKE, IKZE, PPK (Polish retirement accounts), real estate, other assets, mortgage, consumer loan, credit card.
+- **Dated entries:** deposit, withdrawal (expense) and balance update (valuation). Separating cash flows from valuations makes it possible to show **net contributions**, **gain/loss** and a **simple rate of return**.
+- **Gold:** weight (grams or troy ounces) and fineness. The value is computed daily from the NBP gold price.
+- **Foreign currencies** (EUR, USD, CHF, GBP) converted at the NBP average rate.
+- **Loans:** interest rate and installment, repayment schedule, payoff date and total interest. A loan can be linked to a property, which gives **equity** and **LTV**.
+- **Summary:** net worth, assets, liabilities, liquid assets, emergency fund, net worth over time and asset allocation. The view can be filtered by person, by shared instruments only, or by any set of instruments; each user can save their own default selection.
+- **Recurring expenses** (monthly, quarterly, semi-annual, annual) and income: monthly equivalent (sinking fund), budget surplus and a 12-month payment plan.
+- **Forecast:** linear trend from history with an approximate prediction interval, a forecast per instrument and a compound interest calculator.
+- **Glossary** of financial terms built into the app.
+- Responsive layout with a hamburger menu on phones.
 
-1. Skopiuj konfigurację i uzupełnij `.env`:
+## Running (Docker Compose)
+
+1. Copy the configuration and fill in `.env`:
 
    ```bash
    cp .env.example .env
    ```
 
-   Przy pierwszym starcie zakładane jest konto administratora z `ADMIN_USERNAME` i `ADMIN_PASSWORD`. Po zalogowaniu aplikacja wymusi zmianę hasła.
+   On the first start an administrator account is created from `ADMIN_USERNAME` and `ADMIN_PASSWORD`. After logging in, the app forces a password change.
 
-2. Utwórz katalog na dane z właścicielem UID 1000 (kontener działa jako ten użytkownik):
+2. Create the data directory owned by UID 1000 (the container runs as that user):
 
    ```bash
    mkdir -p data
    ```
 
-3. Dodaj usługę do swojego `compose.yaml` (przykład w [compose.example.yaml](compose.example.yaml)) i uruchom:
+3. Add the service to your `compose.yaml` (see [compose.example.yaml](compose.example.yaml)) and start it:
 
    ```bash
    docker compose up -d --build home-budget
    ```
 
-   Aplikacja nasłuchuje na porcie `8000` w kontenerze. W przykładzie jest wystawiona na hoście jako `8090`.
+   The app listens on port `8000` inside the container. In the example it is published on the host as `8090`.
 
-### Domena w sieci lokalnej (Pi-hole + Nginx Proxy Manager)
+### Local domain (Pi-hole + Nginx Proxy Manager)
 
-- **Pi-hole** → *Local DNS → DNS Records*: `budzet.dom` → IP serwera z dockerem.
+- **Pi-hole** → *Local DNS → DNS Records*: `budzet.dom` → IP of the Docker host.
 - **Nginx Proxy Manager** → *Proxy Hosts → Add*:
   - Domain: `budzet.dom`
-  - Scheme `http`, Forward Hostname `home-budget` (nazwa kontenera, jeśli NPM jest w tej samej sieci dockera) albo IP hosta. Forward Port `8000` (dla IP hosta: `8090`).
-  - Włącz *Block Common Exploits*.
+  - Scheme `http`, Forward Hostname `home-budget` (the container name, if NPM is on the same Docker network) or the host IP. Forward Port `8000` (`8090` when using the host IP).
+  - Enable *Block Common Exploits*.
 
-### Zarządzanie z linii poleceń
+### Command line management
 
 ```bash
-docker compose exec home-budget python -m app.cli reset-password <login>
+docker compose exec home-budget python -m app.cli reset-password <username>
 ```
 
 ```bash
-docker compose exec home-budget python -m app.cli create-admin <login>
+docker compose exec home-budget python -m app.cli create-admin <username>
 ```
 
-### Kopia zapasowa
+### Backup
 
-Wszystkie dane są w katalogu `data/`: baza `home-budget.db` i klucz sesji. Spójną kopię bazy w trakcie działania zrobisz poleceniem:
+All data lives in the `data/` directory: the `home-budget.db` database and the session key. To take a consistent copy of the database while the app is running:
 
 ```bash
 sqlite3 data/home-budget.db ".backup 'backup-$(date +%F).db'"
 ```
 
-## Rozwój lokalny
+## Local development
 
 ```bash
 python3 -m venv .venv && . .venv/bin/activate
@@ -79,7 +82,7 @@ pip install -r requirements-dev.txt
 ```
 
 ```bash
-export DATA_DIR=./data ADMIN_USERNAME=admin ADMIN_PASSWORD=zmien-mnie-123
+export DATA_DIR=./data ADMIN_USERNAME=admin ADMIN_PASSWORD=change-me-123
 ```
 
 ```bash
@@ -90,34 +93,34 @@ alembic upgrade head && uvicorn app.main:app --reload
 pytest
 ```
 
-Zmiana modelu danych: edytuj [app/models.py](app/models.py), a potem wygeneruj migrację:
+To change the data model, edit [app/models.py](app/models.py) and generate a migration:
 
 ```bash
-alembic revision --autogenerate -m "opis zmiany"
+alembic revision --autogenerate -m "describe the change"
 ```
 
-## Model danych
+## Data model
 
-| Tabela | Opis |
+| Table | Description |
 |---|---|
-| `users` | użytkownicy, hash hasła, flagi admin/aktywny/wymagana zmiana hasła |
-| `instruments` | instrument finansowy: rodzaj, waluta, właściciel (brak = wspólny), oprocentowanie, rata, powiązanie kredyt↔nieruchomość |
-| `entries` | operacje: `deposit` (zwiększa saldo), `withdrawal` (zmniejsza), `valuation` (ustawia saldo). Kwota w walucie instrumentu; dla złota masa czystego kruszcu w gramach. Usuwanie miękkie (`deleted_at`) |
-| `recurring_items` | wydatki i dochody okresowe |
-| `rates`, `rate_sync` | lokalna pamięć kursów NBP (waluty, `XAU` = PLN za 1 g złota) |
+| `users` | users, password hash, admin/active/must-change-password flags, saved summary filter |
+| `instruments` | financial instrument: kind, currency, owner (none = shared), interest rate, installment, loan↔property link |
+| `entries` | entries: `deposit` (increases the balance), `withdrawal` (decreases it), `valuation` (sets it). Amount in the instrument's currency; for gold, the weight of fine metal in grams. Soft delete (`deleted_at`) |
+| `recurring_items` | recurring expenses and income |
+| `rates`, `rate_sync` | local cache of NBP rates (currencies, `XAU` = PLN per 1 g of gold) |
 
-Saldo instrumentu na dany dzień to stan po ostatnim wpisie z tego dnia lub wcześniejszym. Wycena w PLN używa ostatniego notowania NBP nie późniejszego niż ten dzień.
+An instrument's balance on a given day is the state after the last entry on or before that day. The PLN value uses the last NBP quote not later than that day.
 
-## Bezpieczeństwo
+## Security
 
-- Aplikacja jest przeznaczona do sieci domowej. Nie wystawiaj jej do internetu bez HTTPS i dodatkowej warstwy, np. VPN.
-- Sesja w podpisanym ciasteczku (`SameSite=Lax`), token CSRF w każdym formularzu i limit nieudanych logowań.
-- Reset lub zmiana hasła unieważnia wcześniejsze sesje użytkownika.
-- Sekrety trzymasz wyłącznie w `.env` i `data/`, które są poza repozytorium.
+- The app is meant for a home network. Do not expose it to the internet without HTTPS and an extra layer such as a VPN.
+- Session in a signed cookie (`SameSite=Lax`), a CSRF token in every form and a limit on failed logins.
+- Resetting or changing a password invalidates the user's earlier sessions.
+- Secrets live only in `.env` and `data/`, both excluded from the repository.
 
-## Plany
+## Roadmap
 
-- Postgres jako alternatywna baza (wystarczy `DATABASE_URL` i sterownik).
-- Edycja istniejących wpisów, import i eksport CSV.
-- Limity wpłat IKE/IKZE z licznikiem wykorzystania w roku.
-- Srebro i inne kruszce.
+- Postgres as an alternative database (only `DATABASE_URL` and a driver needed).
+- Editing existing entries, CSV import and export.
+- IKE/IKZE contribution limits with a yearly usage counter.
+- Silver and other precious metals.
