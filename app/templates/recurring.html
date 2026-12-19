@@ -11,7 +11,7 @@
     {% for v in views %}
       <tr>
         <td>{{ v.item.name }}{% if v.item.category %}<div class="small muted">{{ v.item.category }}</div>{% endif %}</td>
-        <td class="num">{{ v.item.amount|money(v.item.currency) }}</td>
+        <td class="num">{{ v.amount|money(v.item.currency) }}{% if v.next_change %}<div class="small muted">od {{ v.next_change.valid_from|date }}: {{ v.next_change.amount|money(v.item.currency) }}</div>{% endif %}</td>
         <td class="hide-sm">{{ domain.FREQUENCIES[v.item.frequency][0] }}</td>
         <td>{{ v.next_due|date }}</td>
         <td class="num">{{ v.monthly_pln|money }}</td>

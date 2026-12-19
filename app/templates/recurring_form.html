@@ -30,8 +30,9 @@
       <datalist id="categories">{% for c in domain.RECURRING_CATEGORIES %}<option value="{{ c }}">{% endfor %}</datalist>
     </div>
     <div>
-      <label for="amount">Kwota jednej płatności</label>
+      <label for="amount">Kwota jednej płatności{% if not creating and item.amount_changes %} <span class="muted">(od pierwszego terminu)</span>{% endif %}</label>
       <input type="text" inputmode="decimal" name="amount" id="amount" required value="{{ f.get('amount', item.amount|num(2) if item.amount is not none else '') }}" placeholder="np. 1 200,00">
+      {% if creating %}<div class="hint">Podwyżki (np. czynsz co pół roku) dodasz po zapisaniu, jako zmiany kwoty z datą obowiązywania.</div>{% endif %}
     </div>
     <div>
       <label for="currency">Waluta</label>
@@ -71,6 +72,54 @@
   </div>
 </form>
 {% if not creating %}
+<section class="card" id="zmiany-kwoty" style="margin-top:1rem">
+  <h2>Zmiany kwoty</h2>
+  <p class="muted small">Waloryzacja, podwyżka czynszu, nowa taryfa za prąd: wpisz nową kwotę i datę, od której obowiązuje.
+    Płatności przed tą datą zostają po starej kwocie, a plan na 12 miesięcy uwzględnia zmiany zaplanowane w przyszłości.</p>
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>Obowiązuje od</th><th class="num">Kwota</th><th class="hide-sm">Notatka</th><th></th></tr></thead>
+    <tbody>
+      <tr>
+        <td>{{ item.start_date|date }} <span class="muted small">(pierwszy termin)</span></td>
+        <td class="num">{{ item.amount|money(item.currency) }}</td>
+        <td class="hide-sm muted">kwota początkowa</td>
+        <td></td>
+      </tr>
+      {% for ch in item.amount_changes %}
+      <tr>
+        <td>{{ ch.valid_from|date }}{% if ch.valid_from > today() %} <span class="badge accent">zaplanowana</span>{% endif %}</td>
+        <td class="num">{{ ch.amount|money(item.currency) }}</td>
+        <td class="hide-sm">{{ ch.note or '' }}</td>
+        <td class="actions">
+          <form method="post" action="/wydatki-okresowe/{{ item.id }}/zmiana-kwoty/{{ ch.id }}/usun" data-confirm="Usunąć zmianę kwoty od {{ ch.valid_from|date }}?">
+            {{ csrf() }}<button class="btn link small danger" type="submit">Usuń</button>
+          </form>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  <form method="post" action="/wydatki-okresowe/{{ item.id }}/zmiana-kwoty" class="stack-form" style="margin-top:1rem">
+    {{ csrf() }}
+    <div class="form-grid">
+      <div>
+        <label for="ch_valid_from">Obowiązuje od</label>
+        <input type="date" name="valid_from" id="ch_valid_from" required>
+      </div>
+      <div>
+        <label for="ch_amount">Nowa kwota ({{ item.currency }})</label>
+        <input type="text" inputmode="decimal" name="amount" id="ch_amount" required placeholder="np. 1 450,00">
+      </div>
+      <div>
+        <label for="ch_note">Notatka <span class="muted">(opcjonalnie)</span></label>
+        <input type="text" name="note" id="ch_note" maxlength="255" placeholder="np. waloryzacja, nowa taryfa">
+      </div>
+    </div>
+    <div class="form-actions"><button class="btn secondary" type="submit">Dodaj zmianę kwoty</button></div>
+  </form>
+</section>
 <form method="post" action="/wydatki-okresowe/{{ item.id }}/usun" data-confirm="Usunąć „{{ item.name }}”?" style="margin-top:1rem">
   {{ csrf() }}<button class="btn link danger" type="submit">Usuń pozycję</button>
 </form>

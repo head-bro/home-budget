@@ -33,6 +33,21 @@ def occurrences(item, start: dt.date, end: dt.date):
         k += 1
 
 
+def amount_on(item, day: dt.date) -> Decimal:
+    """Amount in force on `day`: the latest change effective on or before it, else the base amount."""
+    amount = item.amount
+    for ch in sorted(item.amount_changes, key=lambda c: c.valid_from):
+        if ch.valid_from > day:
+            break
+        amount = ch.amount
+    return amount
+
+
+def next_change(item, day: dt.date):
+    """First scheduled amount change effective after `day`."""
+    return min((c for c in item.amount_changes if c.valid_from > day), key=lambda c: c.valid_from, default=None)
+
+
 def next_due(item, today: dt.date) -> dt.date | None:
     far = add_months(today, 12 * 5)
     return next(occurrences(item, today, far), None)
@@ -45,15 +60,21 @@ class ItemView:
     monthly_pln: Decimal | None  # monthly equivalent (sinking fund)
     amount_pln: Decimal | None
     next_due: dt.date | None
+    amount: Decimal  # amount in force today, in the item's currency
+    next_change: object | None  # next scheduled RecurringAmountChange
+
+    def pln(self, amount: Decimal) -> Decimal | None:
+        return amount * self.rate if self.rate is not None else None
 
 
 def item_views(items, book, today: dt.date) -> list[ItemView]:
     out = []
     for it in items:
         rate = book.rate(it.currency, today)
-        amount_pln = it.amount * rate if rate is not None else None
+        amount = amount_on(it, today)
+        amount_pln = amount * rate if rate is not None else None
         monthly = amount_pln / period_months(it) if amount_pln is not None else None
-        out.append(ItemView(it, rate, monthly, amount_pln, next_due(it, today)))
+        out.append(ItemView(it, rate, monthly, amount_pln, next_due(it, today), amount, next_change(it, today)))
     return out
 
 
@@ -73,12 +94,14 @@ def monthly_plan(views: list[ItemView], today: dt.date, months: int = 12) -> lis
             if v.amount_pln is None or not v.item.is_active:
                 continue
             for d in occurrences(v.item, start, end):
+                # each payment uses the amount in force on its due date
+                amount = v.pln(amount_on(v.item, d))
                 if v.item.direction == "income":
-                    income += v.amount_pln
+                    income += amount
                 else:
-                    expenses += v.amount_pln
+                    expenses += amount
                     if period_months(v.item) > 1:
-                        items.append((d, v.item.name, v.amount_pln))
+                        items.append((d, v.item.name, amount))
         plan.append({"month": start, "expenses": expenses, "income": income,
                      "balance": income - expenses, "irregular": items})
     return plan

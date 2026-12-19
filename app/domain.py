@@ -94,6 +94,7 @@ def entry_labels(kind: Kind) -> dict[str, str]:
 
 FREQUENCIES = {
     "monthly": ("Co miesiąc", 1),
+    "bimonthly": ("Co 2 miesiące", 2),
     "quarterly": ("Co kwartał", 3),
     "semiannual": ("Co pół roku", 6),
     "annual": ("Co rok", 12),

@@ -159,6 +159,26 @@ class RecurringItem(Base):
     created_at: Mapped[dt.datetime] = mapped_column(DateTime, default=utcnow)
 
     owner: Mapped[User | None] = relationship(foreign_keys=[owner_id])
+    amount_changes: Mapped[list[RecurringAmountChange]] = relationship(
+        back_populates="item", cascade="all, delete-orphan", lazy="selectin",
+        order_by="RecurringAmountChange.valid_from",
+    )
+
+
+class RecurringAmountChange(Base):
+    """A new amount of a recurring item, effective from a date (e.g. a rent increase)."""
+
+    __tablename__ = "recurring_amount_changes"
+    __table_args__ = (UniqueConstraint("item_id", "valid_from"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    item_id: Mapped[int] = mapped_column(ForeignKey("recurring_items.id", ondelete="CASCADE"), index=True)
+    valid_from: Mapped[dt.date] = mapped_column(Date)
+    amount: Mapped[Decimal] = mapped_column(MONEY)
+    note: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    created_at: Mapped[dt.datetime] = mapped_column(DateTime, default=utcnow)
+
+    item: Mapped[RecurringItem] = relationship(back_populates="amount_changes")
 
 
 class Rate(Base):

@@ -97,10 +97,10 @@ def test_calculations():
     assert forecast.amortization(1000, 0, 100, dt.date(2026,1,1))["months"] == 10
 
     # budget
-    oc = NS(name="OC", direction="expense", amount=D("1200"), currency="PLN", frequency="annual", start_date=dt.date(2024,3,15), end_date=None, is_active=True)
-    rent = NS(name="Czynsz", direction="expense", amount=D("800"), currency="PLN", frequency="monthly", start_date=dt.date(2025,1,10), end_date=None, is_active=True)
-    sal = NS(name="Pensja", direction="income", amount=D("2000"), currency="EUR", frequency="monthly", start_date=dt.date(2025,1,10), end_date=dt.date(2027,3,31), is_active=True)
-    q = NS(name="Woda", direction="expense", amount=D("300"), currency="PLN", frequency="quarterly", start_date=dt.date(2026,1,31), end_date=None, is_active=True)
+    oc = NS(name="OC", direction="expense", amount=D("1200"), currency="PLN", frequency="annual", start_date=dt.date(2024,3,15), end_date=None, is_active=True, amount_changes=[])
+    rent = NS(name="Czynsz", direction="expense", amount=D("800"), currency="PLN", frequency="monthly", start_date=dt.date(2025,1,10), end_date=None, is_active=True, amount_changes=[])
+    sal = NS(name="Pensja", direction="income", amount=D("2000"), currency="EUR", frequency="monthly", start_date=dt.date(2025,1,10), end_date=dt.date(2027,3,31), is_active=True, amount_changes=[])
+    q = NS(name="Woda", direction="expense", amount=D("300"), currency="PLN", frequency="quarterly", start_date=dt.date(2026,1,31), end_date=None, is_active=True, amount_changes=[])
     today = dt.date(2026,12,19)
     assert budget.next_due(oc, today) == dt.date(2027,3,15)
     assert budget.next_due(rent, today) == dt.date(2027,1,10)
@@ -114,4 +114,24 @@ def test_calculations():
     mar = plan[3]
     assert mar["month"] == dt.date(2027,3,1) and mar["expenses"] == D("2000"), mar
     assert plan[4]["income"] == 0  # salary ends in March 2027
+
+    # amount changes over time (rent raised every 6 months) and a bimonthly bill
+    rent2 = NS(name="Czynsz", direction="expense", amount=D("800"), currency="PLN", frequency="monthly",
+               start_date=dt.date(2025,1,10), end_date=None, is_active=True,
+               amount_changes=[NS(valid_from=dt.date(2027,7,1), amount=D("900")), NS(valid_from=dt.date(2026,7,1), amount=D("850"))])
+    assert budget.amount_on(rent2, dt.date(2026,6,30)) == D("800")
+    assert budget.amount_on(rent2, dt.date(2026,7,1)) == D("850")
+    assert budget.amount_on(rent2, dt.date(2027,7,10)) == D("900")
+    assert budget.next_change(rent2, today).valid_from == dt.date(2027,7,1)
+    power = NS(name="Prąd", direction="expense", amount=D("250"), currency="PLN", frequency="bimonthly",
+               start_date=dt.date(2026,11,20), end_date=None, is_active=True, amount_changes=[])
+    v2 = budget.item_views([rent2, power], book, today)
+    assert v2[0].amount == D("850") and v2[0].monthly_pln == D("850")
+    assert v2[1].monthly_pln == D("125")
+    p2 = budget.monthly_plan(v2, today)
+    assert [p["month"].month for p in p2 if any(n == "Prąd" for _, n, _ in p["irregular"])] == [1, 3, 5, 7, 9, 11]
+    jul = next(p for p in p2 if p["month"] == dt.date(2027,7,1))
+    assert jul["expenses"] == D("900") + D("250"), jul
+    jun = next(p for p in p2 if p["month"] == dt.date(2027,6,1))
+    assert jun["expenses"] == D("850"), jun
     print("plan", [(p["month"].isoformat(), str(p["expenses"]), str(p["income"])) for p in plan])

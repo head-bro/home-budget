@@ -16,7 +16,7 @@ The user interface is in Polish (terminology, number and date formats, PLN as th
 - **Foreign currencies** (EUR, USD, CHF, GBP) converted at the NBP average rate.
 - **Loans:** interest rate and installment, repayment schedule, payoff date and total interest. A loan can be linked to a property, which gives **equity** and **LTV**.
 - **Summary:** net worth, assets, liabilities, liquid assets, emergency fund, net worth over time and asset allocation. The view can be filtered by person, by shared instruments only, or by any set of instruments; each user can save their own default selection.
-- **Recurring expenses** (monthly, quarterly, semi-annual, annual) and income: monthly equivalent (sinking fund), budget surplus and a 12-month payment plan.
+- **Recurring expenses** (monthly, bimonthly, quarterly, semi-annual, annual) and income: monthly equivalent (sinking fund), budget surplus and a 12-month payment plan. Amounts can change over time (e.g. a rent increase every 6 months): each change has an effective date, and every payment in the plan uses the amount in force on its due date.
 - **Forecast:** linear trend from history with an approximate prediction interval, a forecast per instrument and a compound interest calculator.
 - **Glossary** of financial terms built into the app.
 - Responsive layout with a hamburger menu on phones.
@@ -106,7 +106,8 @@ alembic revision --autogenerate -m "describe the change"
 | `users` | users, password hash, admin/active/must-change-password flags, saved summary filter |
 | `instruments` | financial instrument: kind, currency, owner (none = shared), interest rate, installment, loan↔property link |
 | `entries` | entries: `deposit` (increases the balance), `withdrawal` (decreases it), `valuation` (sets it). Amount in the instrument's currency; for gold, the weight of fine metal in grams. Soft delete (`deleted_at`) |
-| `recurring_items` | recurring expenses and income |
+| `recurring_items` | recurring expenses and income (`amount` = amount from the first due date) |
+| `recurring_amount_changes` | new amount of a recurring item effective from `valid_from` |
 | `rates`, `rate_sync` | local cache of NBP rates (currencies, `XAU` = PLN per 1 g of gold) |
 
 An instrument's balance on a given day is the state after the last entry on or before that day. The PLN value uses the last NBP quote not later than that day.

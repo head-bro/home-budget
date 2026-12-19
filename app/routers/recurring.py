@@ -3,7 +3,7 @@ from __future__ import annotations
 from fastapi import APIRouter, Depends, HTTPException, Request
 
 from .. import budget, domain
-from ..models import RecurringItem
+from ..models import RecurringAmountChange, RecurringItem
 from ..rates import RateBook
 from ..security import DB, CurrentUser, csrf_protect
 from ..utils import parse_date, parse_decimal, today
@@ -139,6 +139,44 @@ async def edit(request: Request, item_id: int, user: CurrentUser, db: DB):
     db.commit()
     flash(request, "Zapisano zmiany.")
     return redirect("/wydatki-okresowe")
+
+
+@router.post("/{item_id}/zmiana-kwoty", dependencies=[Depends(csrf_protect)])
+async def add_amount_change(request: Request, item_id: int, user: CurrentUser, db: DB):
+    form = await request.form()
+    item = _get(db, item_id)
+    back = f"/wydatki-okresowe/{item_id}/edytuj#zmiany-kwoty"
+    try:
+        valid_from = parse_date(form.get("valid_from"), field="data obowiązywania")
+        amount = parse_decimal(form.get("amount"), required=True)
+        if amount <= 0:
+            raise ValueError("Kwota musi być dodatnia.")
+        if valid_from <= item.start_date:
+            raise ValueError("Zmiana musi obowiązywać po pierwszym terminie. "
+                             "Kwotę od pierwszego terminu zmień w polu „Kwota jednej płatności”.")
+    except ValueError as exc:
+        flash(request, str(exc), "error")
+        return redirect(back)
+    note = (form.get("note") or "").strip()[:255] or None
+    existing = next((c for c in item.amount_changes if c.valid_from == valid_from), None)
+    if existing:
+        existing.amount, existing.note = amount, note
+    else:
+        item.amount_changes.append(RecurringAmountChange(valid_from=valid_from, amount=amount, note=note))
+    db.commit()
+    flash(request, "Zapisano zmianę kwoty.")
+    return redirect(back)
+
+
+@router.post("/{item_id}/zmiana-kwoty/{change_id}/usun", dependencies=[Depends(csrf_protect)])
+def delete_amount_change(request: Request, item_id: int, change_id: int, user: CurrentUser, db: DB):
+    change = db.get(RecurringAmountChange, change_id)
+    if not change or change.item_id != item_id:
+        raise HTTPException(404, "Nie ma takiej zmiany kwoty.")
+    db.delete(change)
+    db.commit()
+    flash(request, "Usunięto zmianę kwoty.")
+    return redirect(f"/wydatki-okresowe/{item_id}/edytuj#zmiany-kwoty")
 
 
 @router.post("/{item_id}/usun", dependencies=[Depends(csrf_protect)])
