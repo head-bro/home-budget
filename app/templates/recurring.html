@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_macros.html" import csrf, owner_tabs, signed, info %}
+{% from "_macros.html" import csrf, owner_tabs, signed, info with context %}
 {% block title %}Wydatki okresowe{% endblock %}
 
 {% macro item_table(views, empty_text) %}

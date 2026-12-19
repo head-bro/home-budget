@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_macros.html" import csrf, owner_select, currency_select, gold_mass_fields %}
+{% from "_macros.html" import csrf, owner_select, currency_select, gold_mass_fields with context %}
 {% block title %}{{ 'Nowy instrument' if creating else 'Edycja: ' ~ inst.name }}{% endblock %}
 {% block content %}
 {% set f = form if form else {} %}

@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_macros.html" import csrf, owner_select, currency_select %}
+{% from "_macros.html" import csrf, owner_select, currency_select with context %}
 {% set income = (form.get('direction', item.direction) == 'income') %}
 {% block title %}{{ ('Nowy ' ~ ('dochód' if income else 'wydatek')) if creating else 'Edycja: ' ~ item.name }}{% endblock %}
 {% block content %}
