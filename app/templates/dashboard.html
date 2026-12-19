@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_macros.html" import owner_tabs, signed, info with context %}
+{% from "_macros.html" import csrf, owner_tabs, signed, info with context %}
 {% block title %}Podsumowanie{% endblock %}
 {% block content %}
 <div class="page-head">
@@ -7,7 +7,7 @@
     <h1>Podsumowanie majątku</h1>
     <p class="muted">Stan na {{ today()|date }}</p>
   </div>
-  <div class="filters">{{ owner_tabs(owners, owner, "/", "&zakres=" ~ zakres) }}</div>
+  <div class="filters">{{ owner_tabs(owners, owner, "/", "&zakres=" ~ zakres ~ sel_qs) }}</div>
 </div>
 
 {% if not has_instruments %}
@@ -17,6 +17,54 @@
     <a class="btn" href="/instrumenty/nowy">+ Dodaj instrument</a>
   </div>
 {% else %}
+
+<details class="card filter-panel" {{ 'open' if not selected }}>
+  <summary>
+    <strong>Instrumenty w podsumowaniu:</strong>
+    {% if filtered %}<span class="badge accent">{{ selected|length }} z {{ available|length }}</span>{% else %}<span class="badge">wszystkie ({{ available|length }})</span>{% endif %}
+    {% if has_default %}<span class="badge">własne ustawienie domyślne</span>{% endif %}
+    <span class="small muted">– kliknij, aby wybrać</span>
+  </summary>
+  <form method="get" action="/" id="filter-form">
+    <input type="hidden" name="owner" value="{{ owner }}">
+    <input type="hidden" name="zakres" value="{{ zakres }}">
+    <input type="hidden" name="f" value="1">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}" disabled data-csrf>
+    <div class="filter-groups">
+    {% for group, kinds in domain.kinds_by_group() %}
+      {% set items = available|selectattr('kind_info.group', 'equalto', group)|list %}
+      {% if items %}
+      <fieldset>
+        <legend><label class="checkbox"><input type="checkbox" data-group-toggle> {{ group }}</label></legend>
+        {% for x in items %}
+          <label class="checkbox"><input type="checkbox" name="i" value="{{ x.id }}" {{ 'checked' if x.id in selected }}> {{ x.name }}{% if x.is_archived %} <span class="badge">archiwum</span>{% endif %}</label>
+        {% endfor %}
+      </fieldset>
+      {% endif %}
+    {% endfor %}
+    </div>
+    <div class="form-actions" style="margin-top:.9rem">
+      <button class="btn" type="submit">Pokaż wybrane</button>
+      <button class="btn secondary" type="button" data-check-all="1">Zaznacz wszystkie</button>
+      <button class="btn secondary" type="button" data-check-all="0">Odznacz wszystkie</button>
+      <button class="btn secondary" type="submit" formmethod="post" formaction="/podsumowanie/domyslne" data-save-default>Zapisz jako domyślne</button>
+      {% if filtered or has_default %}<a class="btn link" href="/?owner={{ owner }}&zakres={{ zakres }}&wszystkie=1">pokaż wszystkie</a>{% endif %}
+    </div>
+  </form>
+  {% if has_default %}
+  <form method="post" action="/podsumowanie/domyslne" class="form-actions" style="margin-top:.5rem">
+    {{ csrf() }}
+    <input type="hidden" name="owner" value="{{ owner }}">
+    <input type="hidden" name="reset" value="1">
+    <span class="small muted">Domyślnie część instrumentów jest ukryta. Nowe instrumenty zawsze są widoczne.</span>
+    <button class="btn link small" type="submit">Przywróć domyślnie wszystkie</button>
+  </form>
+  {% endif %}
+</details>
+
+{% if not selected %}
+  <div class="flash warn">Nie wybrano żadnego instrumentu – zaznacz przynajmniej jeden powyżej.</div>
+{% endif %}
 
 {% if totals.incomplete %}
   <div class="flash warn">Brak kursu NBP dla części instrumentów (brak połączenia z api.nbp.pl?) – sumy mogą być niepełne.</div>
@@ -55,7 +103,7 @@
       <h2>Majątek netto w czasie</h2>
       <div class="tabs">
         {% for key, (label, _m) in ranges.items() %}
-          <a href="/?owner={{ owner }}&zakres={{ key }}" class="{{ 'active' if key == zakres }}">{{ label }}</a>
+          <a href="/?owner={{ owner }}&zakres={{ key }}{{ sel_qs }}" class="{{ 'active' if key == zakres }}">{{ label }}</a>
         {% endfor %}
       </div>
     </div>

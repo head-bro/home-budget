@@ -40,6 +40,8 @@ class User(Base):
     must_change_password: Mapped[bool] = mapped_column(Boolean, default=False)
     created_at: Mapped[dt.datetime] = mapped_column(DateTime, default=utcnow)
     last_login_at: Mapped[dt.datetime | None] = mapped_column(DateTime, nullable=True)
+    # JSON z id instrumentów ukrytych domyślnie w podsumowaniu (nowe instrumenty są widoczne)
+    dashboard_excluded: Mapped[str | None] = mapped_column(Text, nullable=True)
 
 
 class Instrument(Base):

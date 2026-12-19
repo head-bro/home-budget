@@ -155,7 +155,35 @@
     if (msg && !window.confirm(msg)) ev.preventDefault();
   });
 
+  /* Filtr instrumentów w podsumowaniu */
+  function bindFilter() {
+    const form = document.getElementById("filter-form");
+    if (!form) return;
+    const boxes = () => form.querySelectorAll("input[name=i]");
+    const sync = () => form.querySelectorAll("fieldset").forEach((fs) => {
+      const items = [...fs.querySelectorAll("input[name=i]")];
+      const t = fs.querySelector("[data-group-toggle]");
+      const n = items.filter((b) => b.checked).length;
+      t.checked = n === items.length;
+      t.indeterminate = n > 0 && n < items.length;
+    });
+    form.querySelectorAll("[data-check-all]").forEach((btn) => btn.addEventListener("click", () => {
+      boxes().forEach((b) => (b.checked = btn.dataset.checkAll === "1"));
+      sync();
+    }));
+    form.querySelectorAll("[data-group-toggle]").forEach((t) => t.addEventListener("change", () => {
+      t.closest("fieldset").querySelectorAll("input[name=i]").forEach((b) => (b.checked = t.checked));
+    }));
+    boxes().forEach((b) => b.addEventListener("change", sync));
+    // token CSRF wysyłamy tylko przy zapisie (POST), nie trafia do adresu URL przy zwykłym filtrowaniu
+    const csrf = form.querySelector("[data-csrf]");
+    form.querySelector("[data-save-default]").addEventListener("click", () => (csrf.disabled = false));
+    form.addEventListener("submit", (ev) => { if (ev.submitter && !ev.submitter.hasAttribute("data-save-default")) csrf.disabled = true; });
+    sync();
+  }
+
   document.addEventListener("DOMContentLoaded", () => {
+    bindFilter();
     bindKindFields();
     bindEntryForm();
   });

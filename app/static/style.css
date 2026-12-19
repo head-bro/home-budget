@@ -153,6 +153,13 @@ legend { font-weight: 600; padding: 0 .35rem; }
 .kind-picker a { display: block; padding: .5rem .7rem; border: 1px solid var(--border); border-radius: 8px; margin-bottom: .4rem; color: var(--text); background: var(--surface); }
 .kind-picker a:hover { border-color: var(--accent); text-decoration: none; }
 .kind-picker a.active { border-color: var(--accent); background: var(--accent-soft); }
+.filter-panel { margin-bottom: 1rem; }
+.filter-panel summary { cursor: pointer; display: flex; gap: .5rem; align-items: center; flex-wrap: wrap; }
+.filter-panel[open] summary { margin-bottom: .9rem; }
+.filter-groups { display: grid; gap: .75rem; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+.filter-groups fieldset { padding: .5rem .8rem .7rem; }
+.filter-groups fieldset .checkbox { font-weight: 400; margin: .2rem 0; }
+.filter-groups legend .checkbox { font-weight: 600; }
 details.danger-zone summary { cursor: pointer; color: var(--neg); font-weight: 550; }
 .glossary dt { font-weight: 650; margin-top: .9rem; }
 .glossary dd { margin: .15rem 0 0; color: var(--text); }
