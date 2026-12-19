@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends, Form, HTTPException, Request
 from sqlalchemy import func, select
 
 from ..models import User
-from ..security import DB, AdminUser, csrf_protect, generate_password, hash_password
+from ..security import DB, AdminUser, csrf_protect, hash_password, temp_password_from_form
 from ..web import flash, redirect, render
 
 router = APIRouter(prefix="/admin")
@@ -29,6 +29,7 @@ def create_user(
     username: Annotated[str, Form()] = "",
     display_name: Annotated[str, Form()] = "",
     is_admin: Annotated[str, Form()] = "",
+    temp_password: Annotated[str, Form()] = "",
 ):
     username = username.strip().lower()
     if not username or not username.replace(".", "").replace("_", "").replace("-", "").isalnum():
@@ -37,7 +38,11 @@ def create_user(
     if db.scalar(select(User).where(func.lower(User.username) == username)):
         flash(request, f"Użytkownik „{username}” już istnieje.", "error")
         return redirect("/admin/uzytkownicy")
-    password = generate_password()
+    try:
+        password = temp_password_from_form(temp_password)
+    except ValueError as exc:
+        flash(request, str(exc), "error")
+        return redirect("/admin/uzytkownicy")
     db.add(User(
         username=username,
         display_name=display_name.strip() or username,
@@ -58,9 +63,15 @@ def _get(db, user_id: int) -> User:
 
 
 @router.post("/uzytkownicy/{user_id}/reset-hasla", dependencies=[Depends(csrf_protect)])
-def reset_password(request: Request, user_id: int, admin: AdminUser, db: DB):
+def reset_password(
+    request: Request, user_id: int, admin: AdminUser, db: DB, temp_password: Annotated[str, Form()] = "",
+):
     user = _get(db, user_id)
-    password = generate_password()
+    try:
+        password = temp_password_from_form(temp_password)
+    except ValueError as exc:
+        flash(request, str(exc), "error")
+        return redirect("/admin/uzytkownicy")
     user.password_hash = hash_password(password)
     user.must_change_password = True
     db.commit()

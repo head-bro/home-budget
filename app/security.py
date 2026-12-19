@@ -38,8 +38,32 @@ def needs_rehash(password_hash: str) -> bool:
         return True
 
 
+# Proste słowa bez polskich znaków – hasło tymczasowe łatwo podyktować lub przepisać.
+_WORDS = (
+    "agrest bajka balon bez bocian brzoza burza chmura cytryna dach deszcz domek droga dzwon ekran fala "
+    "farba gitara gora grzyb herbata igla jablko jagoda jezioro kamien kawa klucz kolo koniec kot kotlet "
+    "krzeslo kubek kwiat lampa las lato lew lipa list lodka lody malina mapa marchew miod morze most mysz "
+    "nuta obraz ogien ogrod okno olowek orzech owca papier park pies pilka plaza pomidor rower ryba rzeka "
+    "sad sanki ser sliwka slon smok sowa stol szafa szkola tort trawa tulipan wagon wiatr wiosna woda "
+    "zamek zebra zegar zima zuk"
+).split()
+TEMP_PASSWORD_MIN = 8
+
+
 def generate_password() -> str:
-    return secrets.token_urlsafe(12)
+    """Fraza tymczasowa, np. 'rower-sowa-malina-47' (~29 bitów + wymuszona zmiana przy logowaniu)."""
+    words = [secrets.choice(_WORDS) for _ in range(3)]
+    return f"{'-'.join(words)}-{secrets.randbelow(90) + 10}"
+
+
+def temp_password_from_form(raw: str | None) -> str:
+    """Hasło tymczasowe wpisane przez admina albo wygenerowana fraza. ValueError gdy za krótkie."""
+    value = (raw or "").strip()
+    if not value:
+        return generate_password()
+    if len(value) < TEMP_PASSWORD_MIN:
+        raise ValueError(f"Hasło tymczasowe musi mieć co najmniej {TEMP_PASSWORD_MIN} znaków.")
+    return value
 
 
 def validate_new_password(password: str, confirm: str) -> str | None:

@@ -5,7 +5,7 @@
 <div class="page-head">
   <div>
     <h1>Użytkownicy</h1>
-    <p class="muted">Wszyscy użytkownicy widzą wspólne dane gospodarstwa domowego. Reset hasła wykonuje administrator.</p>
+    <p class="muted">Wszyscy użytkownicy widzą wspólne dane gospodarstwa domowego. Reset hasła wykonuje administrator – możesz wpisać własne hasło tymczasowe albo zostawić pole puste, by wygenerować frazę ze słów.</p>
   </div>
 </div>
 
@@ -36,8 +36,10 @@
         </td>
         <td class="hide-sm">{{ u.last_login_at|date }}</td>
         <td class="actions">
-          <form method="post" action="/admin/uzytkownicy/{{ u.id }}/reset-hasla" data-confirm="Zresetować hasło użytkownika {{ u.username }}? Dotychczasowe hasło przestanie działać.">
-            {{ csrf() }}<button class="btn secondary small" type="submit">Resetuj hasło</button>
+          <form method="post" action="/admin/uzytkownicy/{{ u.id }}/reset-hasla" class="reset-form" data-confirm="Zresetować hasło użytkownika {{ u.username }}? Dotychczasowe hasło przestanie działać.">
+            {{ csrf() }}
+            <input type="text" name="temp_password" placeholder="własne hasło tymczasowe (opcjonalnie)" autocomplete="off" minlength="8" aria-label="Hasło tymczasowe">
+            <button class="btn secondary small" type="submit">Resetuj hasło</button>
           </form>
         </td>
       </tr>
@@ -55,8 +57,13 @@
       <div><label for="username">Login</label><input type="text" name="username" id="username" required autocapitalize="none" pattern="[A-Za-z0-9._\-]+"></div>
       <div><label for="display_name">Nazwa wyświetlana</label><input type="text" name="display_name" id="display_name" placeholder="np. Anna"></div>
     </div>
+    <div>
+      <label for="temp_password">Hasło tymczasowe <span class="muted">(opcjonalnie)</span></label>
+      <input type="text" name="temp_password" id="temp_password" autocomplete="off" minlength="8" placeholder="np. fraza łatwa do podyktowania">
+      <div class="hint">Puste – aplikacja wygeneruje frazę ze słów, np. „rower-sowa-malina-47”. Min. 8 znaków. Przy pierwszym logowaniu trzeba ustawić własne hasło.</div>
+    </div>
     <label class="checkbox"><input type="checkbox" name="is_admin"> Administrator (może zarządzać użytkownikami)</label>
-    <div><button class="btn" type="submit">Utwórz konto</button> <span class="hint">Hasło tymczasowe zostanie wygenerowane i pokazane jednorazowo.</span></div>
+    <div><button class="btn" type="submit">Utwórz konto</button></div>
   </form>
 </div>
 {% endblock %}

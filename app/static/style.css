@@ -160,6 +160,8 @@ legend { font-weight: 600; padding: 0 .35rem; }
 .filter-groups fieldset { padding: .5rem .8rem .7rem; }
 .filter-groups fieldset .checkbox { font-weight: 400; margin: .2rem 0; }
 .filter-groups legend .checkbox { font-weight: 600; }
+.reset-form { display: inline-flex !important; gap: .4rem; align-items: center; }
+.reset-form input { width: 230px; padding: .3rem .5rem; font-size: .85rem; }
 details.danger-zone summary { cursor: pointer; color: var(--neg); font-weight: 550; }
 .glossary dt { font-weight: 650; margin-top: .9rem; }
 .glossary dd { margin: .15rem 0 0; color: var(--text); }
